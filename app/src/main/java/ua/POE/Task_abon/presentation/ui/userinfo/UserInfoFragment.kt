@@ -23,6 +23,7 @@ import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -33,7 +34,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import com.androidbuts.multispinnerfilter.KeyPairBoolData
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.permissionx.guolindev.PermissionX
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -43,6 +44,7 @@ import ua.POE.Task_abon.R
 import ua.POE.Task_abon.databinding.FragmentUserInfoBinding
 import ua.POE.Task_abon.presentation.model.BasicInfo
 import ua.POE.Task_abon.presentation.model.DataToSave
+import ua.POE.Task_abon.presentation.model.FeatureItem
 import ua.POE.Task_abon.presentation.model.SavedData
 import ua.POE.Task_abon.presentation.model.Technical
 import ua.POE.Task_abon.presentation.ui.userinfo.dialog.*
@@ -74,6 +76,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var isSavedData = false
     private var sourceAdapter: ArrayAdapter<String>? = null
     private var locationManager: LocationManager? = null
+    private var featureItems: List<FeatureItem> = emptyList()
+    private var featureDialog: AlertDialog? = null
 
     private var zone1watcher: TextWatcher? = null
     private var zone2watcher: TextWatcher? = null
@@ -386,13 +390,10 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun loadFeatureSpinner(
-        customerFeatures: List<KeyPairBoolData>
+        customerFeatures: List<FeatureItem>
     ) {
+        featureItems = customerFeatures
         with(binding.results.featureSpinner) {
-            isSearchEnabled = false
-            isShowSelectAllButton = true
-            isColorSeparation = false
-
             when (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
                 Configuration.UI_MODE_NIGHT_YES ->
                     setBackgroundColor(Color.GRAY)
@@ -400,12 +401,45 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 Configuration.UI_MODE_NIGHT_NO ->
                     setBackgroundColor(Color.WHITE)
             }
-            hintText = getString(R.string.feature_spinner_hint)
-            setClearText(getString(R.string.remove_all))
-            setItems(customerFeatures) { items ->
-                viewModel.setItems(items)
-            }
+            text = getFeatureSpinnerText()
+            setOnClickListener { showFeatureDialog() }
         }
+    }
+
+    private fun getFeatureSpinnerText() =
+        featureItems.filter { it.isSelected }
+            .joinToString(", ") { it.name }
+            .ifEmpty { getString(R.string.feature_spinner_hint) }
+
+    //any way of closing the dialog (buttons, back, outside touch) keeps the selection
+    private fun showFeatureDialog() {
+        val items = featureItems
+        val checked = items.map { it.isSelected }.toBooleanArray()
+        featureDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.feature_spinner_hint)
+            .setMultiChoiceItems(items.map { it.name }.toTypedArray(), checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton(android.R.string.ok) { dialog, _ -> dialog.cancel() }
+            .setNeutralButton(android.R.string.selectAll) { dialog, _ ->
+                checked.fill(true)
+                dialog.cancel()
+            }
+            .setNegativeButton(R.string.remove_all) { dialog, _ ->
+                checked.fill(false)
+                dialog.cancel()
+            }
+            //viewModel re-emits customerFeatures, which refreshes the spinner text
+            .setOnCancelListener {
+                viewModel.setItems(items.mapIndexed { i, item -> item.copy(isSelected = checked[i]) })
+            }
+            .show()
+    }
+
+    override fun onDestroyView() {
+        featureDialog?.dismiss()
+        featureDialog = null
+        super.onDestroyView()
     }
 
     override fun onCreateView(

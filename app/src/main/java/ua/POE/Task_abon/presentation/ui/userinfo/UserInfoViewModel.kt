@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.androidbuts.multispinnerfilter.KeyPairBoolData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -180,14 +179,22 @@ class UserInfoViewModel @Inject constructor(
         _sources.value = sourceList!!.map { it.text.toString() }
     }
 
+    //selection lives only in _selectedFeatureList: reset on customer change, updated by setItems
     @OptIn(ExperimentalCoroutinesApi::class)
-    val customerFeatures: StateFlow<List<KeyPairBoolData>> = _customerIndex
+    val customerFeatures: StateFlow<List<FeatureItem>> = _customerIndex
         .flatMapLatest {
             featureList.combine(savedData) { list, result ->
                 setupFeatureSpinner(result.pointCondition, list)
+                list
             }
         }
         .flowOn(Dispatchers.IO)
+        .combine(_selectedFeatureList) { list, selectedCodes ->
+            list.map { feature ->
+                val code = feature.code.toString()
+                FeatureItem(code, feature.text!!, code in selectedCodes)
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     private val featureList =
@@ -198,21 +205,12 @@ class UserInfoViewModel @Inject constructor(
     private fun setupFeatureSpinner(
         condition: String?,
         featureList: List<Catalog>
-    ): List<KeyPairBoolData> {
+    ) {
         val savedCondition = (condition ?: getCheckedConditions()).split(",").map { it.trim() }
         //sync saved selection with current customer, otherwise previous customer's features are saved
         _selectedFeatureList.value = featureList
             .map { it.code.toString() }
             .filter { it in savedCondition }
-        val conditionArray = mutableListOf<KeyPairBoolData>()
-        for (feature in featureList) {
-            if (feature.code.toString() in savedCondition) {
-                conditionArray.add(KeyPairBoolData(feature.text!!, true))
-            } else {
-                conditionArray.add(KeyPairBoolData(feature.text!!, false))
-            }
-        }
-        return conditionArray
     }
 
     //store data of tech block for selected customer
@@ -537,12 +535,8 @@ class UserInfoViewModel @Inject constructor(
         time = 0
     }
 
-    fun setItems(items: List<KeyPairBoolData>) {
-        _selectedFeatureList.value = items.flatMap { item ->
-            featureList.value
-                .filter { item.name == it.text }
-                .map { it.code.toString() }
-        }
+    fun setItems(items: List<FeatureItem>) {
+        _selectedFeatureList.value = items.filter { it.isSelected }.map { it.code }
     }
 
     fun selectCustomer(next: Boolean) {

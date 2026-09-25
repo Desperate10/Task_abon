@@ -1,6 +1,4 @@
 include ':app'
-include ':MultiSelectSpinner1'
-project(':MultiSelectSpinner1').projectDir = new File(rootDir, 'MultiSelectSpinner/')
 rootProject.name = "Task_abon"
 
 
