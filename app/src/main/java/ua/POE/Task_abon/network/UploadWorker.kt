@@ -20,9 +20,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 import ua.POE.Task_abon.R
 import ua.POE.Task_abon.utils.getFileName
 import java.io.File
@@ -72,8 +69,11 @@ class UploadWorker @AssistedInject constructor(
             try {
                 uploadImages(inputPhotoUri?.toList() ?: emptyList())
             } catch (e: IOException) {
-                Result.failure()
+                // Network error: let WorkManager try again later
+                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+                retryOrFail()
             } catch (e: Exception) {
+                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 Result.failure()
             }
         }
@@ -83,10 +83,8 @@ class UploadWorker @AssistedInject constructor(
     private fun uploadImages(uriStrings: List<String>): Result {
 
         if (uriStrings.isEmpty()) {
-            return Result.failure()
+            return Result.success()
         }
-
-        var result = Result.failure()
 
         val list: ArrayList<MultipartBody.Part> = ArrayList()
         for (i in uriStrings.indices) {
@@ -94,44 +92,37 @@ class UploadWorker @AssistedInject constructor(
                 uriStrings[i].toUri(), "r", null
             ) ?: return Result.failure()
 
-            val inputStream = FileInputStream(parcelFileDescriptor.fileDescriptor)
             val file = File(
                 context.cacheDir, context.contentResolver.getFileName(
                     uriStrings[i].toUri()
                 )
             )
-            val outputStream = FileOutputStream(file)
-            inputStream.copyTo(outputStream)
-            val body = UploadRequestBody(file, "image", this)
-            list.add(prepareFilePart(uriStrings[i].toUri(), body))
-            parcelFileDescriptor.close()
-        }
-
-        MyApi().uploadImage(
-            list, RequestBody.create(MediaType.parse("multipart/form-data"), "json")
-        ).enqueue(object : Callback<UploadResponse> {
-            override fun onFailure(call: Call<UploadResponse>, t: Throwable) {
-                builder.setContentText("Помилка")
-                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-                result = Result.failure()
-            }
-
-            override fun onResponse(
-                call: Call<UploadResponse>, response: Response<UploadResponse>
-            ) {
-                response.body()?.let {
-                    if (response.code().toString().startsWith("5")) {
-                        result = Result.retry()
-                    }
-                    builder.setContentText("Вигрузка завершилась")
-                    NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-                    result = Result.success()
+            parcelFileDescriptor.use { pfd ->
+                FileInputStream(pfd.fileDescriptor).use { input ->
+                    FileOutputStream(file).use { output -> input.copyTo(output) }
                 }
             }
-        })
+            val body = UploadRequestBody(file, "image", this)
+            list.add(prepareFilePart(uriStrings[i].toUri(), body))
+        }
 
-        return result
+        // Synchronous call: the worker already runs on ioDispatcher, and the
+        // result must be known before doWork() returns.
+        val response = MyApi().uploadImage(
+            list, RequestBody.create(MediaType.parse("multipart/form-data"), "json")
+        ).execute()
+
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+
+        return when {
+            response.isSuccessful -> Result.success()
+            response.code() >= 500 -> retryOrFail()
+            else -> Result.failure()
+        }
     }
+
+    private fun retryOrFail(): Result =
+        if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
 
 
     private fun prepareFilePart(
@@ -151,6 +142,7 @@ class UploadWorker @AssistedInject constructor(
         const val CHANNEL_NAME = "upload_photo"
         const val WORK_NAME = "upload_photo_worker"
         private const val URI_ARRAY = "URI_ARRAY"
+        private const val MAX_ATTEMPTS = 5
 
         fun makeRequest(uri: Array<String>) : OneTimeWorkRequest {
             return OneTimeWorkRequestBuilder<UploadWorker>().apply {
