@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -21,6 +22,7 @@ import okhttp3.MediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import ua.POE.Task_abon.R
+import ua.POE.Task_abon.utils.ImageCompressor
 import ua.POE.Task_abon.utils.getFileName
 import java.io.File
 import java.io.FileInputStream
@@ -69,10 +71,12 @@ class UploadWorker @AssistedInject constructor(
             try {
                 uploadImages(inputPhotoUri?.toList() ?: emptyList())
             } catch (e: IOException) {
+                Log.e(TAG, "Photo upload failed, will retry", e)
                 // Network error: let WorkManager try again later
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 retryOrFail()
             } catch (e: Exception) {
+                Log.e(TAG, "Photo upload failed", e)
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 Result.failure()
             }
@@ -87,24 +91,35 @@ class UploadWorker @AssistedInject constructor(
         }
 
         val list: ArrayList<MultipartBody.Part> = ArrayList()
-        for (i in uriStrings.indices) {
-            val parcelFileDescriptor = context.contentResolver.openFileDescriptor(
-                uriStrings[i].toUri(), "r", null
-            ) ?: return Result.failure()
+        val tempFiles = ArrayList<File>()
+        try {
+            for (i in uriStrings.indices) {
+                val uri = uriStrings[i].toUri()
+                // Keep the original file name: the server builds {filial}/{account} from it
+                val file = File(context.cacheDir, context.contentResolver.getFileName(uri))
+                tempFiles.add(file)
 
-            val file = File(
-                context.cacheDir, context.contentResolver.getFileName(
-                    uriStrings[i].toUri()
-                )
-            )
-            parcelFileDescriptor.use { pfd ->
-                FileInputStream(pfd.fileDescriptor).use { input ->
-                    FileOutputStream(file).use { output -> input.copyTo(output) }
+                // Compressed copy (~100 KB); the original stays on the phone untouched
+                if (!ImageCompressor.compress(context, uri, file)) {
+                    val parcelFileDescriptor =
+                        context.contentResolver.openFileDescriptor(uri, "r", null)
+                            ?: return Result.failure()
+                    parcelFileDescriptor.use { pfd ->
+                        FileInputStream(pfd.fileDescriptor).use { input ->
+                            FileOutputStream(file).use { output -> input.copyTo(output) }
+                        }
+                    }
                 }
+                val body = UploadRequestBody(file, "image", this)
+                list.add(prepareFilePart(uri, body))
             }
-            val body = UploadRequestBody(file, "image", this)
-            list.add(prepareFilePart(uriStrings[i].toUri(), body))
+            return send(list)
+        } finally {
+            tempFiles.forEach { it.delete() }
         }
+    }
+
+    private fun send(list: List<MultipartBody.Part>): Result {
 
         // Synchronous call: the worker already runs on ioDispatcher, and the
         // result must be known before doWork() returns.
@@ -137,6 +152,7 @@ class UploadWorker @AssistedInject constructor(
     }
 
     companion object {
+        private const val TAG = "UploadWorker"
         const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "photo_channel"
         const val CHANNEL_NAME = "upload_photo"
