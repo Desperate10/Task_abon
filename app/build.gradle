@@ -6,19 +6,19 @@ apply plugin: 'androidx.navigation.safeargs'
 apply plugin: 'dagger.hilt.android.plugin'
 
 android {
-    compileSdk 35
+    compileSdk 36
     if (getGradle().getGradleVersion().substring(0, 1).toInteger() >= 8) {
         namespace "ua.POE.Task_abon"
     }
 
     defaultConfig {
         minSdkVersion 21
-        targetSdk 35
-        versionCode 62
-        versionName '7.2.1'
+        targetSdk 36
+        versionCode 64
+        versionName '7.3.1'
 
         buildConfigField "String", "MY_CLOUD_API", '"http://task.poe.pl.ua:8880/app/"'
-        buildConfigField "String", "MY_PHOTO_STORAGE", '"http://10.107.4.132/abon/"'
+        buildConfigField "String", "MY_PHOTO_STORAGE", '"\\\\\\\\Ad-data\\\\media\\\\taskabon\\\\"'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -65,6 +65,7 @@ dependencies {
     implementation 'androidx.hilt:hilt-common:1.0.0'
     implementation 'androidx.hilt:hilt-work:1.0.0'
     implementation 'androidx.fragment:fragment-ktx:1.6.2'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.2'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.3.0'
     implementation("com.squareup:javapoet:1.13.0")

@@ -11,5 +11,6 @@ data class BasicInfo(
     val objectProperties: String,
     val other: String,
     val phoneNumber: String,
-    val isPillarChecked: Boolean
+    val isPillarChecked: Boolean,
+    val markCodes: String = ""
 )

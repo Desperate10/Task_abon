@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.userinfo.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -31,7 +32,7 @@ class SaveConfirmationDialogFragment : DialogFragment() {
                 bundleOf(KEY_DIRECTION_RESPONSE to isForward, KEY_BUTTON to which)
             )
         }
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setCancelable(true)
             .setMessage("Зберегти зміни?")
             .setPositiveButton(getString(R.string.yes), listener)

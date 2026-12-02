@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.userfilter.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -27,7 +28,7 @@ class DeleteSearchFilterDialogFragment: DialogFragment() {
         }
 
         val options = arrayOf<CharSequence>("Видалити фільтр", "Відміна")
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
         .setTitle("Виберіть дію:")
         .setItems(options) { dialog: DialogInterface, item: Int ->
             when {

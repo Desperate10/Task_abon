@@ -1,68 +1,212 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/find_user_root_ll"
+    android:id="@+id/find_user_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:background="@color/d_bg"
     tools:context=".presentation.ui.userfilter.FindUserFragment">
-    
-    <ListView
-        android:id="@+id/filter_list"
-        android:layout_width="match_parent"
-        android:layout_height="180dp"/>
 
-    <Spinner
-        android:id="@+id/filter_spinner"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:layout_margin="8dp"/>
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingBottom="110dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-light"
+                android:letterSpacing="-0.02"
+                android:lineSpacingMultiplier="0.95"
+                android:text="@string/find_title"
+                android:textColor="@color/d_ink"
+                android:textSize="38sp" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/conditions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
+
+            <TextView
+                android:id="@+id/marks_title"
+                style="@style/D.SectionTitle"
+                android:text="@string/marks" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/marks"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
+
+            <TextView
+                style="@style/D.SectionTitle"
+                android:text="@string/search_by" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/fields"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/d_bg_pill_white"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="6dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/d_ic_search"
+                        app:tint="@color/d_muted" />
+
+                    <EditText
+                        android:id="@+id/edit_filter_value"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:hint="@string/enter_data_hint"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:textColor="@color/d_ink"
+                        android:textColorHint="@color/d_muted"
+                        android:textSize="16sp" />
+
+                    <ImageButton
+                        android:id="@+id/clear_text"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/d_bg_circle_bg"
+                        android:contentDescription="@string/clear_field_btn"
+                        android:src="@drawable/d_ic_close"
+                        app:tint="@color/d_ink" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/add_filter"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/d_bg_circle_lime"
+                    android:contentDescription="@string/add_filter"
+                    android:src="@drawable/d_ic_plus"
+                    app:tint="@color/d_ink" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/values_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/values_from_task"
+                android:textColor="@color/d_muted"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/values"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/d_bg_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/do_filter"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="20dp"
+        android:background="@drawable/d_bg_pill_ink"
+        android:clickable="true"
+        android:elevation="6dp"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:layout_margin="8dp">
+        android:paddingStart="22dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
-        <EditText
-            android:id="@+id/edit_filter_value"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="0.85"
-            android:hint="@string/enter_data_hint"
-            android:inputType="text"/>
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <Spinner
-            android:id="@+id/exist_items_spinner"
-            android:spinnerMode="dialog"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="0.15"
-            android:paddingEnd="200dp"
-            android:background="@drawable/ic_baseline_view_agenda_24" />
+            <TextView
+                android:id="@+id/result_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="@color/d_surface"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Показати 4 абоненти" />
 
+            <TextView
+                android:id="@+id/result_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/d_muted_on_ink"
+                android:textSize="13sp"
+                tools:text="2 умови · боржники" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/d_bg_circle_lime"
+            android:importantForAccessibility="no"
+            android:scaleType="center"
+            android:src="@drawable/d_ic_arrow"
+            app:tint="@color/d_ink" />
     </LinearLayout>
-
-    <Button
-        android:id="@+id/clear_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:text="@string/clear_field_btn" />
-
-    <Button
-        android:id="@+id/add_filter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:text="@string/add_filter" />
-
-    <Button
-        android:id="@+id/do_filter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:text="@string/find"
-        tools:ignore="VisualLintButtonSize" />
-
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

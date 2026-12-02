@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.userinfo.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
@@ -13,7 +14,7 @@ import ua.POE.Task_abon.R
 class LocationToggleDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setMessage("Ввімкнути GPS?").setCancelable(false)
             .setPositiveButton(getString(R.string.yes)) { _: DialogInterface?, _: Int ->
                 startActivity(

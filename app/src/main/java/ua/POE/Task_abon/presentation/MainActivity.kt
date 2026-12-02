@@ -1,10 +1,10 @@
 package ua.POE.Task_abon.presentation
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
@@ -19,6 +19,7 @@ import ua.POE.Task_abon.utils.UniversalInsetsHelper
 class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
 
         val binding : ActivityMainBinding = ActivityMainBinding.inflate(layoutInflater)
@@ -39,6 +40,11 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setDisplayShowHomeEnabled(true)
+
+        // the home screen (design D1) draws its own header
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            appBar.visibility = if (destination.id == R.id.tasksFragment) View.GONE else View.VISIBLE
+        }
     }
 
 }

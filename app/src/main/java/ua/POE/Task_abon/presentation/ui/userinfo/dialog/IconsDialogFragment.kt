@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.userinfo.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
@@ -25,7 +26,7 @@ class IconsDialogFragment : DialogFragment() {
         get() = requireArguments().getString(ICONS)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setCancelable(true)
             .setTitle("Повідомлення")
             .setMessage(getMessage())

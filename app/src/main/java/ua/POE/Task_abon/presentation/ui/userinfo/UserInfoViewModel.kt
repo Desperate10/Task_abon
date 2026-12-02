@@ -66,6 +66,9 @@ class UserInfoViewModel @Inject constructor(
         savedStateHandle.get<Int>("count")
             ?: throw NullPointerException("Customer's quantity is null ")
 
+    // customer ids in the order shown on the list (street / ТП / not done); null = by id
+    private val customerOrder: IntArray? = savedStateHandle.get<IntArray>("order")
+
     private val operators = MutableStateFlow<List<String>>(emptyList())
 
     private val _statusSpinnerPosition = MutableStateFlow(0)
@@ -294,6 +297,7 @@ class UserInfoViewModel @Inject constructor(
         basicInfoFieldsList.add("House_prop")
         val tdHash = customer.getFieldsByBlock(taskId, basicInfoFieldsList, _customerIndex.value)
         var pillar = ""
+        val markCodes = StringBuilder()
         val otherInfo = StringBuilder()
         tdHash.forEach { (key, value) ->
             if (key.isNotEmpty()) {
@@ -305,6 +309,7 @@ class UserInfoViewModel @Inject constructor(
                         personalAccount = value
                     }
                     "icons_account", "Иконки л/с" -> {
+                        markCodes.append(value).append(" ")
                         val text = getNeededEmojis(icons, value)
                         personalAccountEmoji =
                             "$personalAccount $text"
@@ -325,6 +330,7 @@ class UserInfoViewModel @Inject constructor(
                             "$counterValue $counterKey"
                     }
                     "icons_counter", "Иконки с" -> {
+                        markCodes.append(value).append(" ")
                         counterKey = getNeededEmojis(icons, value)
                     }
                     "ІД код" -> {
@@ -360,7 +366,8 @@ class UserInfoViewModel @Inject constructor(
             objectProperties = objectProperty,
             other = otherInfo.toString(),
             phoneNumber = phoneNumber,
-            isPillarChecked = isPillarChecked
+            isPillarChecked = isPillarChecked,
+            markCodes = markCodes.toString()
         )
     }
 
@@ -541,7 +548,13 @@ class UserInfoViewModel @Inject constructor(
 
     fun selectCustomer(next: Boolean) {
         viewModelScope.launch {
-            index = if (next) {
+            index = _customerIndex.value
+            val order = customerOrder
+            val position = order?.indexOf(index) ?: -1
+            index = if (order != null && position >= 0 && order.size > 1) {
+                if (next) order[(position + 1) % order.size]
+                else order[(position - 1 + order.size) % order.size]
+            } else if (next) {
                 if (index != taskCustomerQuantity) {
                     index.plus(1)
                 } else {

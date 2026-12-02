@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.task
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -11,6 +12,11 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -46,7 +52,6 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setHasOptionsMenu(true)
         requestPermission()
         registerOnBackPressed()
     }
@@ -99,6 +104,16 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
     }
 
     private fun bindViews() {
+        // the activity toolbar is hidden here: pad the screen under the status / navigation bars
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, bars.top, v.paddingRight, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootLayout)
+        val today = SimpleDateFormat("EEEE, d MMMM", Locale("uk", "UA")).format(Date())
+        binding.today.text = today.replaceFirstChar { it.titlecase(Locale("uk", "UA")) }
+
         val linearLayoutManager = LinearLayoutManager(activity, RecyclerView.VERTICAL, false)
         binding.recyclerview.adapter = adapter
         binding.recyclerview.layoutManager = linearLayoutManager
@@ -109,12 +124,16 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
         binding.choose.setOnClickListener {
             chooseFile()
         }
+        binding.addButton.setOnClickListener { chooseFile() }
+        binding.infoButton.setOnClickListener { showInfo() }
     }
 
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.tasks.collectLatest { tasks ->
+                    binding.taskCount.text = tasks.size.toString()
+                    binding.customerCount.text = tasks.sumOf { it.total }.toString()
                     if (tasks.isNotEmpty()) {
                         adapter.submitList(tasks)
                         binding.noTasks.visibility = View.GONE
@@ -177,6 +196,10 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
 
     override fun onLongClick(task: Task) {
         TaskClickMenuFragmentDialog.show(parentFragmentManager, task)
+    }
+
+    override fun onUpload(task: Task) {
+        createXmlDocument(task)
     }
 
     private fun navigateToTaskDetailFragment(task: Task) {
@@ -266,7 +289,7 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
     }
 
     private fun showInfo() {
-        AlertDialog.Builder(requireContext()).setIcon(android.R.drawable.ic_dialog_alert)
+        MaterialAlertDialogBuilder(requireContext()).setIcon(android.R.drawable.ic_dialog_alert)
             .setTitle(getString(R.string.app_info)).setMessage(
                 String.format(
                     getString(R.string.app_info_text_template), BuildConfig.VERSION_NAME

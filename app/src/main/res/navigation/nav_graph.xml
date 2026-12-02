@@ -58,6 +58,11 @@
         <argument
             android:name="count"
             app:argType="integer" />
+        <argument
+            android:name="order"
+            app:argType="integer[]"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
     <fragment
         android:id="@+id/findUserFragment"
@@ -66,9 +71,16 @@
         tools:layout="@layout/fragment_find_user" >
         <action
             android:id="@+id/action_findUserFragment_to_taskDetailFragment"
-            app:destination="@id/taskDetailFragment" />
+            app:destination="@id/taskDetailFragment"
+            app:popUpTo="@id/taskDetailFragment"
+            app:popUpToInclusive="true" />
         <argument
             android:name="task"
             app:argType="ua.POE.Task_abon.presentation.model.Task" />
+        <argument
+            android:name="searchList"
+            app:argType="ua.POE.Task_abon.presentation.model.SearchMap"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
 </navigation>

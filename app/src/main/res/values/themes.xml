@@ -1,20 +1,97 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Task_abon" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+    <!-- Base application theme (design D: light lavender, ink, lime accent). -->
+    <style name="Theme.Task_abon" parent="Theme.MaterialComponents.Light.DarkActionBar">
 
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_500</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorPrimary">@color/d_ink</item>
+        <item name="colorPrimaryVariant">@color/d_bg</item>
         <item name="colorOnPrimary">@color/white</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_700</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <item name="android:actionMenuTextColor">@color/red</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+        <item name="colorSecondary">@color/d_lime</item>
+        <item name="colorSecondaryVariant">@color/d_lime</item>
+        <item name="colorOnSecondary">@color/d_ink</item>
+        <item name="colorAccent">@color/d_ink</item>
+        <item name="android:windowBackground">@color/d_bg</item>
+        <item name="android:actionMenuTextColor">@color/d_ink</item>
+        <item name="android:statusBarColor">@color/d_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.D.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.D.Dialog</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.D.DatePicker</item>
+    </style>
+
+    <!-- Dialogs (design D): white rounded sheet, ink text buttons, no caps. -->
+    <style name="ThemeOverlay.D.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/d_ink</item>
+        <item name="colorSurface">@color/d_surface</item>
+        <item name="colorOnSurface">@color/d_ink</item>
+        <item name="android:textColorPrimary">@color/d_ink</item>
+        <item name="android:textColorSecondary">@color/d_muted</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.D.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/D.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/D.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/D.DialogButton.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/D.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/D.DialogButton</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+        <item name="android:checkedTextViewStyle">@style/D.DialogCheckedText</item>
+        <item name="colorControlActivated">@color/d_ink</item>
+    </style>
+
+    <style name="ShapeAppearance.D.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="D.DialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textColor">@color/d_ink</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="D.DialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textColor">@color/d_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <style name="D.DialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/d_muted</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="D.DialogButton.Positive">
+        <item name="android:textColor">@color/d_ink</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="D.DialogCheckedText" parent="">
+        <item name="android:textColor">@color/d_ink</item>
+    </style>
+
+    <style name="ThemeOverlay.D.DatePicker" parent="ThemeOverlay.MaterialComponents.Dialog">
+        <item name="colorAccent">@color/d_ink</item>
+        <item name="android:colorAccent">@color/d_ink</item>
+        <item name="colorPrimary">@color/d_ink</item>
+        <item name="android:windowBackground">@drawable/d_bg_dialog</item>
+        <item name="android:buttonBarButtonStyle">@style/D.DateButton</item>
+    </style>
+
+    <style name="D.DateButton" parent="android:Widget.Material.Button.Borderless.Colored">
+        <item name="android:textColor">@color/d_ink</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Start (splash) screen: lavender background with the lime "lightning" mark. -->
+    <style name="Theme.Task_abon.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/d_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/d_splash_icon</item>
+        <item name="windowSplashScreenAnimationDuration">300</item>
+        <item name="postSplashScreenTheme">@style/Theme.Task_abon</item>
     </style>
 </resources>

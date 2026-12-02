@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.task.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -36,7 +37,7 @@ class TaskClickMenuFragmentDialog : DialogFragment() {
             getString(R.string.cancel)
         )
 
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.choose_action)
             .setItems(options) { _: DialogInterface, item: Int ->
                     parentFragmentManager.setFragmentResult(

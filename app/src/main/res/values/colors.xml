@@ -11,6 +11,25 @@
     <color name="white">#FFFFFFFF</color>
     <color name="red">#FF0000</color>
     <color name="yellow">#FFFFFF00</color>
-    <color name="checked_color">#90EE90</color>
-    <color name="unchecked_color">@color/white</color>
+    <color name="checked_color">#D4F25A</color>
+    <color name="unchecked_color">#ECEBF1</color>
+
+    <!-- Design D -->
+    <color name="d_bg">#ECEBF1</color>
+    <color name="d_surface">#FFFFFF</color>
+    <color name="d_ink">#16141D</color>
+    <color name="d_muted">#5D596B</color>
+    <color name="d_muted_on_ink">#BDB8CC</color>
+    <color name="d_divider">#DEDCE6</color>
+    <color name="d_lavender">#D9D2F7</color>
+    <color name="d_lime">#D4F25A</color>
+    <color name="d_warn_bg">#FFD9BD</color>
+    <color name="d_reason_bg">#FFF1E6</color>
+    <color name="d_reason_fg">#8A3B00</color>
+    <color name="d_sticker_orange">#FFB27A</color>
+    <color name="d_sticker_lavender">#C3B2FF</color>
+    <color name="d_sticker_blue">#9ED4FF</color>
+    <color name="d_sticker_pink">#FFA6D2</color>
+    <color name="d_lavender_line">#B6A9EC</color>
+    <color name="d_track">#B3FFFFFF</color>
 </resources>

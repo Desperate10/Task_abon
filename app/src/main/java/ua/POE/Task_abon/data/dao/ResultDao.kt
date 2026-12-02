@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy.Companion.REPLACE
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import ua.POE.Task_abon.data.entities.ResultEntity
+import ua.POE.Task_abon.presentation.model.TaskDoneCount
 
 
 @Dao
@@ -19,6 +20,9 @@ interface ResultDao {
 
     @Query("SELECT COUNT(TSzdn_id) FROM result WHERE TSzdn_id = :taskId")
     fun getResultCount(taskId: Int): Flow<Int>
+
+    @Query("SELECT TSzdn_id AS taskId, COUNT(*) AS done FROM result GROUP BY TSzdn_id")
+    fun getDoneCounts(): Flow<List<TaskDoneCount>>
 
     @Insert(onConflict = REPLACE)
     suspend fun insertNewData(result: ResultEntity): Long

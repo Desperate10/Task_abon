@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.userinfo.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -20,7 +21,7 @@ class DeleteNewPillarDialogFragment: DialogFragment() {
                 bundleOf(KEY_BUTTON to which)
             )
         }
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setCancelable(true)
             .setMessage("Видалити дані про опору?")
             .setPositiveButton(getString(R.string.yes), listener)

@@ -20,8 +20,8 @@ import ua.POE.Task_abon.data.xml.XmlRead
 import ua.POE.Task_abon.data.xml.XmlWrite
 import ua.POE.Task_abon.network.UploadWorker
 import ua.POE.Task_abon.presentation.model.Task
+import ua.POE.Task_abon.presentation.model.TaskItem
 import ua.POE.Task_abon.utils.XmlResult
-import ua.POE.Task_abon.utils.mapLatestIterable
 import javax.inject.Inject
 
 @HiltViewModel
@@ -39,9 +39,13 @@ class TaskViewModel @Inject constructor(
     private val _createXmlState = MutableSharedFlow<String>(0)
     val createXmlState : SharedFlow<String> = _createXmlState
 
-    val tasks: Flow<List<Task>> =
-        task.getAll().mapLatestIterable {
-            it.toTaskInfo()
+    val tasks: Flow<List<TaskItem>> =
+        combine(task.getAll(), result.getDoneCounts()) { entities, counts ->
+            val byTask = counts.associate { it.taskId to it.done }
+            entities.map { it.toTaskInfo() }
+                .map { TaskItem(it, byTask[it.id] ?: 0) }
+                // unfinished tasks first, then by id (newest import last)
+                .sortedWith(compareBy<TaskItem> { it.isReady }.thenBy { it.task.id })
         }
             .flowOn(Dispatchers.IO)
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 1)

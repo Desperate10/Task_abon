@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.taskdetail.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
@@ -21,7 +22,7 @@ class IconsHelpDialogFragment : DialogFragment() {
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setCancelable(true)
             .setTitle("Умовні позначки")
             .setMessage(getMessage())

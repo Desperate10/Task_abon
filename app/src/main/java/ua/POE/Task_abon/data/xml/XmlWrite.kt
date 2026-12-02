@@ -416,7 +416,7 @@ class XmlWrite @Inject constructor(
             var uri: Uri?
             val photo = if (!results[i].photo.isNullOrEmpty()) {
                 uri = Uri.parse(results[i].photo)
-                BuildConfig.MY_PHOTO_STORAGE + results[i].filial + "/" + results[i].numbpers + "/" + uri.lastPathSegment
+                BuildConfig.MY_PHOTO_STORAGE + results[i].filial + "\\" + results[i].numbpers + "\\" + uri.lastPathSegment
             } else {
                 ""
             }
@@ -444,7 +444,7 @@ class XmlWrite @Inject constructor(
                         " Istochnk='${results[i].dataSource}'" +
                         " Pok_1='${results[i].zone1}'" +
                         " Pok_2='${results[i].zone2}'" +
-                        " pok_3='${results[i].zone3}'" +
+                        " Pok_3='${results[i].zone3}'" +
                         " Note='${results[i].note}'" +
                         " tel='${results[i].phoneNumber}'" +
                         " DT_ins='${results[i].insertDate}'" +

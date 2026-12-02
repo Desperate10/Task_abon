@@ -78,9 +78,9 @@ class TaskDataDaoImpl @Inject constructor(
         for (i in 0 until whereSize) {
             if (i == 0) query += "WHERE "
             whereClause = if (i != whereSize - 1) {
-                whereClause.append("${keys[i]} LIKE \"%${values[i]}%\" AND ")
+                whereClause.append("${keys[i]} LIKE \"%${values[i].replace("\"", "\"\"")}%\" AND ")
             } else {
-                whereClause.append("${keys[i]} LIKE \"%${values[i]}%\"")
+                whereClause.append("${keys[i]} LIKE \"%${values[i].replace("\"", "\"\"")}%\"")
             }
         }
         if (status.equals("Не виконано")) {

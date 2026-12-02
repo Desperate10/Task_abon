@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy.Companion.REPLACE
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import ua.POE.Task_abon.data.entities.DirectoryEntity
+import ua.POE.Task_abon.presentation.model.SearchField
 
 @Dao
 interface DirectoryDao {
@@ -42,6 +43,9 @@ interface DirectoryDao {
 
     @Query("SELECT fieldSearch FROM directory WHERE taskId=:taskId AND fieldSearch != \"\"")
     fun getSearchFields(taskId: Int): Flow<List<String>>
+
+    @Query("SELECT fieldName, fieldSearch AS label FROM directory WHERE taskId = :taskId AND fieldSearch != \"\" ORDER BY id")
+    suspend fun getSearchFieldList(taskId: Int): List<SearchField>
 
     @Query("SELECT fieldName FROM directory WHERE taskId = :taskId AND fieldSearch = :field")
     suspend fun getSearchFieldName(taskId: Int, field: String): String

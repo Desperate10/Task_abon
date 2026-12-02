@@ -1,5 +1,6 @@
 package ua.POE.Task_abon.presentation.ui.task.dialog
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -34,7 +35,7 @@ class ClearTaskDataDialogFragment : DialogFragment() {
             )
         }
 
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setMessage("Ви впевнені, що хочете видалити збережені дані?")
             .setPositiveButton(getString(R.string.yes), listener)
             .setNegativeButton(getString(R.string.no)) { dialog, _ -> dialog.dismiss() }

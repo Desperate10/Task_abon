@@ -27,6 +27,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -52,6 +53,7 @@ import ua.POE.Task_abon.presentation.ui.userinfo.listener.MyLocationListener
 import ua.POE.Task_abon.presentation.ui.userinfo.textwatcher.DiffTextWatcher
 import ua.POE.Task_abon.utils.UniversalInsetsHelper
 import ua.POE.Task_abon.utils.autoCleaned
+import ua.POE.Task_abon.utils.getIcons
 import ua.POE.Task_abon.utils.onItemSelected
 import java.io.File
 import java.text.SimpleDateFormat
@@ -78,6 +80,17 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var locationManager: LocationManager? = null
     private var featureItems: List<FeatureItem> = emptyList()
     private var featureDialog: AlertDialog? = null
+    private var saveAndNext = false
+    private var lastInfoBlock: String? = null
+    private var blocksInitialized = false
+    private var lastIndex: Int? = null
+    private var positionNumber = 0
+    private var positionTotal = 0
+    private var averageUsage: Int? = null
+    private var singleZone = true
+    private val backFromEntry = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = exitEntry()
+    }
 
     private var zone1watcher: TextWatcher? = null
     private var zone2watcher: TextWatcher? = null
@@ -97,6 +110,31 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setHasOptionsMenu(true)
+        (activity as? androidx.appcompat.app.AppCompatActivity)?.supportActionBar?.title = ""
+        renderStatus(0)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backFromEntry)
+        binding.results.addPhoto.clipToOutline = true
+        binding.checkBoxOpr.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
+            }
+        }
+        binding.checkBoxOpr.clipToOutline = true
+        listOf(binding.results.difference1, binding.results.difference2, binding.results.difference3)
+            .forEachIndexed { i, v -> v.doAfterTextChanged { renderUsage(i + 1) } }
+        val basePadding = binding.scroll.paddingBottom
+        val fabMargin = (20 * resources.displayMetrics.density).toInt()
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+            val bottom = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or androidx.core.view.WindowInsetsCompat.Type.ime()
+            ).bottom
+            binding.scroll.setPadding(0, 0, 0, basePadding + bottom)
+            listOf(binding.saveBtn, binding.enterButton).forEach { b ->
+                (b.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin = fabMargin + bottom
+                b.requestLayout()
+            }
+            insets
+        }
 
         if (savedInstanceState != null) {
             viewModel.setSelectedCustomer(savedInstanceState.getInt("index"))
@@ -121,6 +159,32 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         viewModel.setStartEditTime()
         viewModel.getMobileOperatorsList()
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.customerIndex.collect { index ->
+                    val order = args.order
+                    val pos = order?.indexOf(index)?.takeIf { it >= 0 }?.plus(1) ?: index
+                    val total = order?.size ?: args.count
+                    binding.position.text = getString(R.string.card_position, pos, total)
+                    positionNumber = pos
+                    positionTotal = total
+                    binding.saveSubtitle.text = if (total > 1) getString(R.string.next_position, pos % total + 1) else ""
+                    if (lastIndex != null && lastIndex != index && isEntry()) exitEntry()
+                    lastIndex = index
+                }
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.selectedBlock.collect { block ->
+                    renderMode(block == RESULTS_BLOCK)
+                    for (i in 0 until binding.blockName.childCount) {
+                        val chip = binding.blockName.getChildAt(i) as? com.google.android.material.chip.Chip
+                        chip?.isChecked = chip?.text == block
+                    }
+                }
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.sources.collectLatest {
@@ -165,11 +229,11 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             launch {
                 viewModel.selectedBlockData.collectLatest {
                     if (viewModel.selectedBlock.value != "Результати") {
-                        binding.infoTable.visibility = VISIBLE
+                        binding.infoCard.visibility = VISIBLE
                         binding.results.root.visibility = GONE
                         updateView(it)
                     } else {
-                        binding.infoTable.visibility = GONE
+                        binding.infoCard.visibility = GONE
                         binding.results.root.visibility = VISIBLE
                     }
                 }
@@ -238,10 +302,20 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             binding.results.previousMeters3.text = lastCount[2]
         }
         binding.results.differenceText.text =
-            String.format(getString(R.string.diff_template), it.averageUsage)
+            if (it.averageUsage.isBlank()) "" else getString(R.string.average_template, it.averageUsage)
+        averageUsage = it.averageUsage.trim().replace(",", ".").toFloatOrNull()?.let { a -> Math.round(a) }
+        singleZone = it.zoneCount == "1" || it.zoneCount.isBlank()
+        val dateText = if (it.lastDate.isBlank()) "" else "· " + it.lastDate
+        listOf(binding.results.prevDate1, binding.results.prevDate2, binding.results.prevDate3).forEach { v -> v.text = dateText }
+        val r = binding.results
+        listOf(r.prevRow1 to r.previousMeters1, r.prevRow2 to r.previousMeters2, r.prevRow3 to r.previousMeters3)
+            .forEach { (row, prev) -> row.visibility = if (prev.text.isNullOrBlank()) View.INVISIBLE else VISIBLE }
+        val zones = it.zoneCount.toIntOrNull() ?: 1
+        binding.enterSubtitle.text = getString(R.string.enter_subtitle, resources.getQuantityString(R.plurals.zones_count, zones, zones))
         binding.results.contrDate.text = it.checkDate
-        binding.results.contrText.text =
-            String.format(getString(R.string.contr_template), it.inspector)
+        binding.results.contrText.text = it.inspector.trim()
+        renderMeterRows(it)
+        binding.results.contrRow.visibility = if (it.inspector.isBlank()) GONE else VISIBLE
     }
 
     private fun onShowOprNoteCheckBoxClicked() {
@@ -291,16 +365,131 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         binding.results.date.setOnClickListener(this)
         binding.results.newDate.setOnClickListener(this)
         binding.results.addPhoto.setOnClickListener(this)
-        binding.results.saveBtn.setOnClickListener(this)
+        binding.saveBtn.setOnClickListener(this)
+        binding.enterButton.setOnClickListener { enterEntry() }
     }
 
     private fun setupMainBlockSpinner(list: List<String>) {
-        binding.blockName.adapter =
-            ArrayAdapter(
-                requireContext(),
-                android.R.layout.simple_spinner_dropdown_item,
-                list
-            )
+        val group = binding.blockName
+        group.removeAllViews()
+        val infoBlocks = list.filter { it != RESULTS_BLOCK }
+        if (!blocksInitialized && infoBlocks.isNotEmpty()) {
+            blocksInitialized = true
+            lastInfoBlock = infoBlocks.first()
+            if (viewModel.selectedBlock.value == RESULTS_BLOCK) viewModel.setSelectedBlock(infoBlocks.first())
+        }
+        val selected = viewModel.selectedBlock.value
+        infoBlocks.forEach { name ->
+            val chip = com.google.android.material.chip.Chip(requireContext()).apply {
+                text = name
+                isCheckable = true
+                isCheckedIconVisible = false
+                setEnsureMinTouchTargetSize(false)
+                chipMinHeight = 40f * resources.displayMetrics.density
+                chipStrokeWidth = 0f
+                chipBackgroundColor = android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(color(R.color.d_ink), color(R.color.d_surface))
+                )
+                setTextColor(
+                    android.content.res.ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(color(R.color.d_surface), color(R.color.d_ink))
+                    )
+                )
+                isChecked = name == selected
+                setOnClickListener { lastInfoBlock = name; viewModel.setSelectedBlock(name) }
+            }
+            group.addView(chip)
+        }
+    }
+
+    private fun color(res: Int) = ContextCompat.getColor(requireContext(), res)
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Stickers for the customer's marks: under the name (card) and beside the title (entry). */
+    private fun renderMarks(codes: String) {
+        val marks = ua.POE.Task_abon.utils.CustomerSorting.marks(requireContext().getIcons(), codes)
+        binding.nameMarks.removeAllViews()
+        binding.results.entryMarks.removeAllViews()
+        marks.forEachIndexed { i, m ->
+            binding.nameMarks.addView(stickerView(m.label, m.color, if (i % 2 == 0) -2f else 2f))
+            if (i < 3) binding.results.entryMarks.addView(stickerView(m.label, m.color, if (i % 2 == 0) 3f else -2f).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(6) }
+            })
+        }
+        binding.nameMarks.visibility = if (marks.isEmpty()) GONE else VISIBLE
+    }
+
+    private fun stickerView(text: String, fill: Int, rotation: Float) = TextView(requireContext()).apply {
+        this.text = text.uppercase()
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        letterSpacing = 0.04f
+        setTextColor(color(R.color.d_ink))
+        setPadding(dp(7), dp(3), dp(7), dp(3))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(8).toFloat()
+            setStroke(dp(1) + dp(1) / 2, color(R.color.d_ink))
+        }
+        this.rotation = rotation
+        maxLines = 1
+    }
+
+    /** Previous readings per zone, usual usage and the control reading inside the meter block. */
+    private fun renderMeterRows(t: Technical) {
+        val box = binding.meterRows
+        box.removeAllViews()
+        binding.meterType.text = t.type.ifBlank { getString(R.string.meter) }
+        val date = if (t.lastDate.isBlank()) "" else " · " + t.lastDate
+        t.lastCount.split("/").map { it.trim() }.forEachIndexed { i, v ->
+            if (v.isNotEmpty()) box.addView(meterRow(getString(R.string.zone_with_date, i + 1, date), v, big = true))
+        }
+        if (t.averageUsage.isNotBlank()) box.addView(meterRow(getString(R.string.average_usage), getString(R.string.usage_kwh, t.averageUsage.trim()), big = false))
+        if (t.inspector.isNotBlank()) box.addView(meterRow(getString(R.string.control_reading), t.inspector.trim(), big = false, stacked = true))
+    }
+
+    /** Label left, value right; [stacked] puts a long value under its label so the label never squeezes to one letter per line. */
+    private fun meterRow(label: String, value: String, big: Boolean, stacked: Boolean = false) = LinearLayout(requireContext()).apply {
+        orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        gravity = if (stacked) Gravity.START else Gravity.CENTER_VERTICAL
+        setPadding(0, dp(10), 0, 0)
+        addView(TextView(context).apply {
+            text = label
+            setTextColor(color(R.color.d_muted))
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+        }, if (stacked) LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+           else LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(TextView(context).apply {
+            text = value
+            gravity = if (stacked) Gravity.START else Gravity.END
+            if (stacked) setPadding(0, dp(2), 0, 0)
+            setTextColor(color(R.color.d_ink))
+            if (big) {
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+                typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            } else setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** Styles the Виконано / Не виконано segments after status_spinner, which keeps the value. */
+    private fun renderStatus(position: Int) {
+        listOf(binding.results.statusDone to 0, binding.results.statusNotDone to 1).forEach { (view, p) ->
+            val on = p == position
+            when {
+                on && p == 0 -> view.setBackgroundResource(R.drawable.d_bg_pill_ink)
+                on -> view.setBackgroundResource(R.drawable.d_bg_pill_warn)
+                else -> view.background = null
+            }
+            view.setTextColor(color(if (on && p == 0) R.color.d_surface else R.color.d_ink))
+            val icon = ContextCompat.getDrawable(requireContext(), if (p == 0) R.drawable.d_ic_check else R.drawable.d_ic_close)?.mutate()
+            icon?.setTint(color(if (on && p == 0) R.color.d_lime else R.color.d_ink))
+            view.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
+            view.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        }
     }
 
     private fun setupSourceSpinner(list: List<String>) {
@@ -310,14 +499,102 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             list
         )
         binding.results.sourceSpinner.adapter = sourceAdapter
+        renderSourceChips(list, binding.results.sourceSpinner.selectedItemPosition)
+    }
+
+    private fun renderSourceChips(list: List<String>, selected: Int) {
+        val group = binding.results.sourceChips
+        group.removeAllViews()
+        list.forEachIndexed { i, name ->
+            if (i == 0) return@forEachIndexed // "-Не вибрано-"
+            group.addView(toggleChip(name, i == selected) {
+                binding.results.sourceSpinner.setSelection(if (i == selected) 0 else i)
+            })
+        }
+    }
+
+    private fun toggleChip(text: String, on: Boolean, onClick: () -> Unit) =
+        com.google.android.material.chip.Chip(requireContext()).apply {
+            this.text = text
+            isCheckable = false
+            setEnsureMinTouchTargetSize(false)
+            chipMinHeight = 40f * resources.displayMetrics.density
+            chipStrokeWidth = 0f
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            chipBackgroundColor = android.content.res.ColorStateList.valueOf(color(if (on) R.color.d_ink else R.color.d_surface))
+            setTextColor(color(if (on) R.color.d_surface else R.color.d_ink))
+            if (on) {
+                chipIcon = ContextCompat.getDrawable(context, R.drawable.d_ic_check)
+                chipIconTint = android.content.res.ColorStateList.valueOf(color(R.color.d_lime))
+                isChipIconVisible = true
+            }
+            setOnClickListener { onClick() }
+        }
+
+    private fun isEntry() = viewModel.selectedBlock.value == RESULTS_BLOCK && lastInfoBlock != null
+
+    private fun enterEntry() {
+        viewModel.setSelectedBlock(RESULTS_BLOCK)
+        binding.scroll.scrollTo(0, 0)
+    }
+
+    private fun exitEntry() {
+        lastInfoBlock?.let { viewModel.setSelectedBlock(it) }
+        binding.scroll.scrollTo(0, 0)
+    }
+
+    /** Card (D3) vs reading entry (D4); entry = the results block. */
+    private fun renderMode(entry: Boolean) {
+        val showEntry = entry || lastInfoBlock == null
+        binding.cardSection.visibility = if (showEntry) GONE else VISIBLE
+        binding.enterButton.visibility = if (showEntry) GONE else VISIBLE
+        binding.saveBtn.visibility = if (showEntry) VISIBLE else GONE
+        backFromEntry.isEnabled = entry && lastInfoBlock != null
+    }
+
+    /** "+186 кВт·год", comparison with the usual usage and the bar, from the difference the watcher computed. */
+    private fun renderUsage(zone: Int) {
+        val r = binding.results
+        val diffView = listOf(r.difference1, r.difference2, r.difference3)[zone - 1]
+        val usageRow = listOf(r.usageRow1, r.usageRow2, r.usageRow3)[zone - 1]
+        val usage = listOf(r.usage1, r.usage2, r.usage3)[zone - 1]
+        val compare = listOf(r.compare1, r.compare2, r.compare3)[zone - 1]
+        val barBlock = listOf(r.barBlock1, r.barBlock2, r.barBlock3)[zone - 1]
+        val bar = listOf(r.bar1, r.bar2, r.bar3)[zone - 1]
+        val marker = listOf(r.marker1, r.marker2, r.marker3)[zone - 1]
+        val diff = diffView.text.toString().toIntOrNull()
+        if (diff == null) {
+            usageRow.visibility = GONE
+            barBlock.visibility = GONE
+            return
+        }
+        usageRow.visibility = VISIBLE
+        usage.text = getString(R.string.usage_kwh, if (diff > 0) "+$diff" else diff.toString())
+        usage.setTextColor(color(if (diff < 0) R.color.d_reason_fg else R.color.d_ink))
+        val avg = averageUsage?.takeIf { it > 0 && singleZone && zone == 1 }
+        if (avg == null) {
+            compare.text = ""
+            barBlock.visibility = GONE
+            return
+        }
+        val pct = Math.round((diff - avg) * 100f / avg)
+        compare.text = when {
+            kotlin.math.abs(pct) <= 5 -> getString(R.string.compare_same, avg.toString())
+            pct > 0 -> getString(R.string.compare_more, pct, avg.toString())
+            else -> getString(R.string.compare_less, -pct, avg.toString())
+        }
+        barBlock.visibility = VISIBLE
+        val fraction = (diff.toFloat() / avg / 2f).coerceIn(0f, 1f)
+        bar.post {
+            marker.translationX = fraction * (bar.width - marker.width)
+        }
     }
 
     private fun registerItemListeners() {
-        binding.blockName.onItemSelected { parent, position ->
-            val selectedItem = parent?.getItemAtPosition(position).toString()
-            viewModel.setSelectedBlock(selectedItem)
-        }
+        binding.results.statusDone.setOnClickListener { binding.results.statusSpinner.setSelection(0) }
+        binding.results.statusNotDone.setOnClickListener { binding.results.statusSpinner.setSelection(1) }
         binding.results.statusSpinner.onItemSelected { position ->
+            renderStatus(position)
             _status = if (isSavedData) {
                 viewModel.handleStatusChange(position)
                 position
@@ -327,6 +604,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             }
         }
         binding.results.sourceSpinner.onItemSelected { position ->
+            renderSourceChips(viewModel.sources.value, position)
             viewModel.setSourceSpinnerPosition(position)
         }
     }
@@ -343,6 +621,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     override fun onLocationChanged(location: Location) {
         binding.lat.text = location.latitude.toString()
         binding.lng.text = location.longitude.toString()
+        binding.gpsText.text = String.format(Locale.US, "%.5f, %.5f · ±%d м", location.latitude, location.longitude, location.accuracy.toInt())
     }
 
     @SuppressLint("MissingPermission")
@@ -393,16 +672,26 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         customerFeatures: List<FeatureItem>
     ) {
         featureItems = customerFeatures
-        with(binding.results.featureSpinner) {
-            when (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
-                Configuration.UI_MODE_NIGHT_YES ->
-                    setBackgroundColor(Color.GRAY)
-
-                Configuration.UI_MODE_NIGHT_NO ->
-                    setBackgroundColor(Color.WHITE)
-            }
-            text = getFeatureSpinnerText()
-            setOnClickListener { showFeatureDialog() }
+        val group = binding.results.featureChips
+        group.removeAllViews()
+        val visible = customerFeatures.filterIndexed { i, item -> i < FEATURES_SHOWN || item.isSelected }
+        visible.forEach { item ->
+            group.addView(toggleChip(item.name, item.isSelected) {
+                viewModel.setItems(featureItems.map { if (it.code == item.code) it.copy(isSelected = !it.isSelected) else it })
+            })
+        }
+        val hidden = customerFeatures.size - visible.size
+        if (hidden > 0) {
+            group.addView(com.google.android.material.chip.Chip(requireContext()).apply {
+                text = getString(R.string.more_count, hidden)
+                setEnsureMinTouchTargetSize(false)
+                chipMinHeight = 40f * resources.displayMetrics.density
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(color(R.color.d_bg))
+                chipStrokeWidth = 1f * resources.displayMetrics.density
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(color(R.color.d_lavender_line))
+                setTextColor(color(R.color.d_ink))
+                setOnClickListener { showFeatureDialog() }
+            })
         }
     }
 
@@ -457,10 +746,12 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {
-                navigateToTaskDetailFragment()
+                if (isEntry()) exitEntry() else navigateToTaskDetailFragment()
+                return true
             }
 
             R.id.save_customer_data -> {
+                saveAndNext = false
                 checkBeforeSave()
             }
         }
@@ -599,6 +890,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             }
 
             R.id.save_Btn -> {
+                saveAndNext = true
                 checkBeforeSave()
             }
         }
@@ -692,8 +984,12 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun showDatePickerDialog() {
+        // the app is in Ukrainian; the system picker would otherwise follow the phone's language
+        val ukContext = android.view.ContextThemeWrapper(requireContext(), R.style.ThemeOverlay_D_DatePicker).apply {
+            applyOverrideConfiguration(Configuration().apply { setLocale(Locale("uk")) })
+        }
         val dialog = DatePickerDialog(
-            requireContext(), this,
+            ukContext, this,
             calendar[Calendar.YEAR], calendar[Calendar.MONTH],
             calendar[Calendar.DAY_OF_MONTH]
         )
@@ -710,7 +1006,9 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         isSavedData = false
         binding.results.date.text = dateFormat.format(calendar.time)
         binding.results.newDate.text = dateFormat.format(calendar.time)
-        if (viewModel.sourceSpinnerPosition.value != 0 && sourcePosition == 0) {
+        // check the spinner itself: the view model is already reset to 0 for the new customer,
+        // so the previous customer's source stayed selected (and asked "Зберегти зміни?")
+        if (sourcePosition == 0 && binding.results.sourceSpinner.selectedItemPosition != 0) {
             binding.results.sourceSpinner.setSelection(0)
         }
         binding.results.newMeters1.setText(zone1, TextView.BufferType.EDITABLE)
@@ -792,7 +1090,12 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         binding.personalAccount.text = basicInfo.personalAccount
         binding.address.text = basicInfo.address
         binding.name.text = basicInfo.name
-        binding.counter.text = basicInfo.counter+ "/" + basicInfo.counterPlace
+        binding.results.entryTitle.text = "№ $positionNumber · " + ua.POE.Task_abon.utils.CustomerSorting.shortName(basicInfo.name)
+        binding.counter.text = basicInfo.counter
+        binding.meterPlace.text = basicInfo.counterPlace
+        binding.meterPlace.visibility = if (basicInfo.counterPlace.isBlank()) GONE else VISIBLE
+        binding.objRow.visibility = if (basicInfo.objectProperties.isBlank()) GONE else VISIBLE
+        renderMarks(basicInfo.markCodes)
         binding.objectProperties!!.text = basicInfo.objectProperties
         binding.otherInfo.text = basicInfo.other
         binding.phoneNumber!!.text = basicInfo.phoneNumber
@@ -829,7 +1132,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private fun updateView(tdHash: Map<String, String>) {
         binding.infoTable.removeAllViews()
         tdHash.forEach { (key, value) ->
-            if (key.isNotEmpty()) {
+            if (key.isNotEmpty() && value.isNotBlank()) {
                 createRow(key, value)
             }
         }
@@ -867,7 +1170,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         binding.results.newDate.text = dateFormat.format(calendar.time)
     }
 
-    private fun saveResult(selectCustomer: Boolean = false, isNext: Boolean = true) {
+    private fun saveResult(selectCustomer: Boolean = saveAndNext, isNext: Boolean = true) {
         viewModel.saveResults(
             DataToSave(
                 userIndex = viewModel.customerIndex.value,
@@ -929,6 +1232,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
 
     companion object {
         const val ZONE_COUNT_2 = 2
+        const val RESULTS_BLOCK = "Результати"
+        const val FEATURES_SHOWN = 6
         const val ZONE_COUNT_3 = 3
         const val EVERY_SECOND = 1000L
         const val EVERY_10M = 10f

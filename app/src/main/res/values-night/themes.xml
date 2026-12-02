@@ -1,20 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Task_abon" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
+    <!-- Design D is light-only; the app forces MODE_NIGHT_NO, this copy only keeps older devices consistent. -->
+    <style name="Theme.Task_abon" parent="Theme.MaterialComponents.Light.DarkActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:windowActionBarOverlay">true</item>
-        <!-- Primary brand color. -->
-
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/black</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_200</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/d_ink</item>
+        <item name="colorPrimaryVariant">@color/d_bg</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/d_lime</item>
+        <item name="colorSecondaryVariant">@color/d_lime</item>
+        <item name="colorOnSecondary">@color/d_ink</item>
+        <item name="colorAccent">@color/d_ink</item>
+        <item name="android:windowBackground">@color/d_bg</item>
+        <item name="android:actionMenuTextColor">@color/d_ink</item>
+        <item name="android:statusBarColor">@color/d_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.D.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.D.Dialog</item>
+        <item name="android:datePickerDialogTheme">@style/ThemeOverlay.D.DatePicker</item>
     </style>
 </resources>

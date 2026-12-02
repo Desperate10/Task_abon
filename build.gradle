@@ -2,7 +2,7 @@
 buildscript {
     ext {
 
-        agp_version1 = '8.4.1'
+        agp_version1 = '8.13.2'
         agp_version = '8.1.0'
     }
     ext.kotlin_version = "1.8.20"

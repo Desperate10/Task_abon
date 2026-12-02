@@ -67,4 +67,116 @@
     <string name="delete_photo">Видалити фото</string>
     <string name="inn">Идент. код</string>
     <string name="opr_name">Опора</string>
+
+    <!-- Design D: customer list -->
+    <string name="sort_street">Вулиця</string>
+    <string name="sort_tp">ТП / опора</string>
+    <string name="sort_not_done">Не виконані</string>
+    <string name="search_hint">Адреса, ПІБ, о/р, № ліч.</string>
+    <string name="empty_customers">Нікого не знайдено</string>
+    <string name="next_tag">далі</string>
+    <string name="done">Виконано</string>
+    <string name="all_streets">Усі вулиці</string>
+    <string name="all_tp">Усі ТП</string>
+    <string name="all_short">Усі</string>
+    <string name="failed_short">Не вдалося</string>
+    <string name="not_visited">Не відвідані</string>
+    <string name="failed_group">Не вдалося — повернутися</string>
+    <string name="group_progress">%1$d з %2$d</string>
+    <string name="chip_progress">%1$d/%2$d</string>
+    <string name="task_progress">%1$d з %2$d виконано</string>
+    <string name="still_left">ще %1$d</string>
+    <string name="next_house">Наступний: буд. %1$s</string>
+    <string name="next_customer">Наступний абонент</string>
+    <string name="task_info">Про завдання</string>
+    <string name="no_street">Без вулиці</string>
+    <string name="no_tp">Без ТП</string>
+    <string name="pole">опора %1$s</string>
+    <string name="no_pole">без опори</string>
+
+    <!-- Design D: home -->
+    <string name="your_tasks">Ваші\nзавдання</string>
+    <string name="tasks_label">Завдання</string>
+    <string name="customers_label">Абоненти</string>
+    <string name="in_progress">У роботі</string>
+    <string name="task_meta">ID %1$d · створено %2$s · юр. осіб %3$s</string>
+    <string name="done_percent">виконано · %1$d%%</string>
+    <string name="status_new">Нове</string>
+    <string name="status_ready">Готово</string>
+    <string name="upload_short">Вигрузити</string>
+    <string name="task_actions">Дії із завданням</string>
+
+    <!-- Design D: search -->
+    <string name="find_title">Знайти\nабонента</string>
+    <string name="search_by">Шукати за</string>
+    <string name="all_fields">усі поля…</string>
+    <string name="values_from_task">Значення з цього завдання</string>
+    <string name="no_values">Немає збігів у цьому завданні</string>
+    <string name="reset_all">Скинути все</string>
+    <string name="show_all_customers">Показати всіх абонентів</string>
+    <string name="more_marks">ще %d…</string>
+    <string name="no_conditions">Умов немає</string>
+    <string name="remove_condition">Прибрати умову %1$s</string>
+    <plurals name="show_customers">
+        <item quantity="one">Показати %d абонента</item>
+        <item quantity="few">Показати %d абоненти</item>
+        <item quantity="many">Показати %d абонентів</item>
+        <item quantity="other">Показати %d абонента</item>
+    </plurals>
+    <plurals name="conditions_count">
+        <item quantity="one">%d умова</item>
+        <item quantity="few">%d умови</item>
+        <item quantity="many">%d умов</item>
+        <item quantity="other">%d умови</item>
+    </plurals>
+
+    <!-- Design D: customer card -->
+    <string name="gps_label">GPS</string>
+    <string name="other_feeder">Інше / фідер</string>
+    <string name="pillar_ok">опора вірна</string>
+    <string name="pillar_coords">Коорд. опори</string>
+    <string name="card_position">№ %1$d з %2$d</string>
+    <string name="new_readings">Нові покази</string>
+    <string name="seg_done">Виконано</string>
+    <string name="seg_not_done">Не виконано</string>
+    <string name="previous_short">попередні</string>
+    <string name="zero_hint">0</string>
+    <string name="usage_less">Менше</string>
+    <string name="usage_usual">Звична витрата</string>
+    <string name="usage_more">Більше</string>
+    <string name="usage_kwh">%1$s кВт·год</string>
+    <string name="compare_more">на %1$d%% більше середньої (%2$s)</string>
+    <string name="compare_less">на %1$d%% менше середньої (%2$s)</string>
+    <string name="compare_same">як зазвичай (середня %1$s)</string>
+    <string name="control_reading">Контрольний показ</string>
+    <string name="several_allowed">можна кілька</string>
+    <string name="phone_short">Телефон</string>
+    <string name="ten_digits">10 цифр</string>
+    <string name="note_label">Примітка</string>
+    <string name="add_photo">Додати</string>
+    <string name="visit_date">Дата обходу</string>
+    <string name="new_readings_title">Нові\nпокази</string>
+    <string name="enter_readings">Внести покази</string>
+    <string name="save_and_next">Зберегти і далі</string>
+    <string name="enter_subtitle">%1$s · статус · фото</string>
+    <string name="next_position">далі № %1$d</string>
+    <string name="more_count">ще %1$d</string>
+    <plurals name="zones_count">
+        <item quantity="one">%d зона</item>
+        <item quantity="few">%d зони</item>
+        <item quantity="many">%d зон</item>
+        <item quantity="other">%d зони</item>
+    </plurals>
+    <string name="gps_waiting">очікування…</string>
+    <string name="meter">Лічильник</string>
+    <string name="average_usage">середня витрата</string>
+    <string name="zone_with_date">Зона %1$d%2$s</string>
+    <string name="zone_label">Зона</string>
+    <string name="previous_from">Попередні від</string>
+    <string name="average_template">середня %1$s</string>
+    <string name="control_template">Контрольний: %1$s</string>
+    <string name="new_phone_short">Новий номер</string>
+    <string name="main_phone">основний</string>
+    <string name="note_hint">Примітка (після вибору джерела)</string>
+    <string name="photo">Фото</string>
 </resources>

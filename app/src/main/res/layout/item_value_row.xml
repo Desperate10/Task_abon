@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/value_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/d_ink"
+        android:textSize="15sp"
+        tools:text="вул. Полтавська" />
+
+    <ImageView
+        android:id="@+id/value_add"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/d_bg_circle_bg"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:src="@drawable/d_ic_plus"
+        app:tint="@color/d_ink" />
+</LinearLayout>
