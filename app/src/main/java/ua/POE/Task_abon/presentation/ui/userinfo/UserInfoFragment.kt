@@ -100,6 +100,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var zone3watcher: TextWatcher? = null
 
     private var latestTmpUri: Uri? = null
+    // customer index, status position and data last applied to the form by the savedData collector
+    private var appliedSavedDataKey: Triple<Int, Int, SavedData>? = null
     private val takeImageResult =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
             if (isSuccess) {
@@ -262,6 +264,13 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.savedData.collectLatest { savedData ->
+                    // Coming back from the camera (or any other app) restarts this collector and it
+                    // gets the same data again (replay, or a fresh read after WhileSubscribed timed out).
+                    // Re-applying it would run resetFields() and wipe what the user has typed, so only
+                    // apply when the customer, the status or the saved data really changed.
+                    val applyKey = Triple(viewModel.customerIndex.value, viewModel.statusSpinnerPosition.value, savedData)
+                    if (applyKey == appliedSavedDataKey) return@collectLatest
+                    appliedSavedDataKey = applyKey
                     resetFields()
                     savedData.status?.let { getResultIfExist(savedData) }
                     // a new customer without a saved result starts as "Виконано"; otherwise the status of the

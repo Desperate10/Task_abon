@@ -163,7 +163,9 @@ class UserInfoViewModel @Inject constructor(
     }
         .debounce(50L)
         .flowOn(Dispatchers.IO)
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 2)
+        // replay only the latest value: replaying an older one (e.g. the previous customer)
+        // to a restarted collector would re-apply stale data over the form
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 1)
 
     private suspend fun getSavedData(index: Int): SavedData {
         updateSourceList()
