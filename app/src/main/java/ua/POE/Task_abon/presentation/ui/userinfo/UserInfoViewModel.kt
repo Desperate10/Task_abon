@@ -101,6 +101,7 @@ class UserInfoViewModel @Inject constructor(
     val sources: StateFlow<List<String>> = _sources
 
     private val _isResultSaved = MutableStateFlow(false)
+    val resultSaved: StateFlow<Boolean> = _isResultSaved
 
     private var _pillar = MutableStateFlow("")
     val pillar = _pillar.asStateFlow()

@@ -76,6 +76,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var zone3 = ""
     private var sourcePosition = 0
     private var isSavedData = false
+    // form state right after a saved result was loaded or saved; null when the customer has no saved result
+    private var savedSignature: String? = null
     private var sourceAdapter: ArrayAdapter<String>? = null
     private var locationManager: LocationManager? = null
     private var featureItems: List<FeatureItem> = emptyList()
@@ -191,6 +193,15 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                     if (it.isNotEmpty()) {
                         setupSourceSpinner(it)
                     }
+                }
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.resultSaved.collect { saved ->
+                    savedSignature = null
+                    // after the spinners and fields have applied the loaded values
+                    if (saved) binding.root.post { if (viewModel.isResultSaved()) savedSignature = formSignature() }
                 }
             }
         }
@@ -857,8 +868,21 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         IconsDialogFragment.show(parentFragmentManager, icons)
     }
 
+    /** Everything the inspector can change on the entry screen, to tell whether a saved result was edited. */
+    private fun formSignature(): String {
+        val r = binding.results
+        return listOf(
+            r.newMeters1.text, r.newMeters2.text, r.newMeters3.text,
+            r.statusSpinner.selectedItemPosition, r.sourceSpinner.selectedItemPosition,
+            r.note.text, r.phone.text, r.checkBox.isChecked, r.identCode.text, r.date.text,
+            viewModel.selectedFeatureList.value.sorted(),
+            binding.checkBoxOpr?.isChecked, binding.opr?.text, binding.oprNote?.text,
+        ).joinToString("|") { it.toString() }
+    }
+
     private fun changeCustomer(isNext: Boolean) {
-        if (!viewModel.isResultSaved() && (binding.results.newMeters1.text.isNotEmpty()
+        val editedSaved = viewModel.isResultSaved() && savedSignature != null && formSignature() != savedSignature
+        if (editedSaved || !viewModel.isResultSaved() && (binding.results.newMeters1.text.isNotEmpty()
                     || binding.results.sourceSpinner.selectedItemPosition == 1)
         ) {
             showConfirmationDialog(isNext)
