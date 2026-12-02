@@ -179,4 +179,5 @@
     <string name="main_phone">основний</string>
     <string name="note_hint">Примітка (після вибору джерела)</string>
     <string name="photo">Фото</string>
+    <string name="no_tp_info">ТП та опора не вказані</string>
 </resources>

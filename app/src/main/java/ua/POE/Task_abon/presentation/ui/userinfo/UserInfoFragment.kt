@@ -78,6 +78,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var isSavedData = false
     // form state right after a saved result was loaded or saved; null when the customer has no saved result
     private var savedSignature: String? = null
+    private var statusResetFor: Int? = null
     private var sourceAdapter: ArrayAdapter<String>? = null
     private var locationManager: LocationManager? = null
     private var featureItems: List<FeatureItem> = emptyList()
@@ -263,6 +264,16 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 viewModel.savedData.collectLatest { savedData ->
                     resetFields()
                     savedData.status?.let { getResultIfExist(savedData) }
+                    // a new customer without a saved result starts as "Виконано"; otherwise the status of the
+                    // previous (e.g. saved "Не виконано") customer stayed selected. Only on a customer change:
+                    // this flow also re-emits when the status itself is changed.
+                    val index = viewModel.customerIndex.value
+                    if (index != statusResetFor) {
+                        statusResetFor = index
+                        if (savedData.status == null && binding.results.statusSpinner.selectedItemPosition != 0) {
+                            binding.results.statusSpinner.setSelection(0)
+                        }
+                    }
                 }
             }
         }
@@ -299,6 +310,12 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             "3" -> {
                 binding.results.secondZoneRow.visibility = VISIBLE
                 binding.results.thirdZoneRow.visibility = VISIBLE
+            }
+
+            // no zone count in the task: one zone, and don't keep the previous customer's rows
+            else -> {
+                binding.results.secondZoneRow.visibility = GONE
+                binding.results.thirdZoneRow.visibility = GONE
             }
         }
         binding.results.lastDate.text = it.lastDate
@@ -1121,7 +1138,11 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         binding.objRow.visibility = if (basicInfo.objectProperties.isBlank()) GONE else VISIBLE
         renderMarks(basicInfo.markCodes)
         binding.objectProperties!!.text = basicInfo.objectProperties
-        binding.otherInfo.text = basicInfo.other
+        // a bare "Оп." (no ТП, line or pole number in the task) reads as noise; say there is no data instead
+        val other = basicInfo.other.trim()
+        val noTp = other.isEmpty() || other == "Оп."
+        binding.otherInfo.text = if (noTp) getString(R.string.no_tp_info) else other
+        binding.otherInfo.setTextColor(color(if (noTp) R.color.d_muted else R.color.d_ink))
         binding.phoneNumber!!.text = basicInfo.phoneNumber
         Linkify.addLinks(binding.phoneNumber!!, Linkify.PHONE_NUMBERS)
         binding.phoneNumber!!.linksClickable = true

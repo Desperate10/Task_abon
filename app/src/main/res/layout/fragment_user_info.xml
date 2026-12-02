@@ -390,21 +390,27 @@
                     android:textColor="@color/d_muted"
                     android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/pillarLatitude"
+                <!-- latitude and longitude on their own lines: side by side they ran together -->
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="0.32"
-                    android:textColor="@color/d_ink"
-                    android:textSize="13sp" />
+                    android:layout_weight="0.64"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/pillarLongitude"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="0.32"
-                    android:textColor="@color/d_ink"
-                    android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/pillarLatitude"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/d_ink"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/pillarLongitude"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/d_ink"
+                        android:textSize="13sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout

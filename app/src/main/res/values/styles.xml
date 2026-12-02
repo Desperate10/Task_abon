@@ -35,6 +35,17 @@
         <item name="android:textColorSecondary">@color/d_muted</item>
         <item name="colorControlNormal">@color/d_ink</item>
         <item name="actionMenuTextColor">@color/d_ink</item>
+        <item name="actionMenuTextAppearance">@style/D.ActionMenuText</item>
+        <item name="android:actionMenuTextAppearance">@style/D.ActionMenuText</item>
+    </style>
+
+    <!-- toolbar text actions ("Зберегти"): sentence case like the rest of design D -->
+    <style name="D.ActionMenuText" parent="TextAppearance.AppCompat.Widget.ActionBar.Menu">
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/d_ink</item>
     </style>
 
     <style name="D.FieldLabel" parent="">
