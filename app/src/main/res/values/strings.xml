@@ -185,4 +185,18 @@
     <string name="features_remove">Прибрати</string>
     <string name="features_clear">Очистити</string>
     <string name="no_tp_info">ТП та опора не вказані</string>
+
+    <!-- in-app update (APK build) -->
+    <string name="update_title">Нова версія</string>
+    <string name="update_required_title">Потрібне оновлення</string>
+    <string name="update_required_text">Ця версія застаріла. Оновіть застосунок, щоб продовжити роботу.</string>
+    <string name="update_unavailable">Нової версії ще немає на сервері. Повідомте адміністратора.</string>
+    <string name="update_downloading">Завантаження…</string>
+    <string name="update_downloading_pct">Завантаження: %1$d%%</string>
+    <string name="update_ready">Оновлення завантажено. Під час встановлення Task_abon закриється: потім відкрийте його знову. Збережені дані залишаться.</string>
+    <string name="update_installing">Встановлення…</string>
+    <string name="update_later">Пізніше</string>
+    <string name="update_download">Завантажити</string>
+    <string name="update_install">Встановити</string>
+    <string name="update_wait">Зачекайте…</string>
 </resources>

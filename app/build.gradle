@@ -5,6 +5,9 @@ apply plugin: 'kotlin-parcelize'
 apply plugin: 'androidx.navigation.safeargs'
 apply plugin: 'dagger.hilt.android.plugin'
 
+// which server folder the APK build updates from (DEPLOY-UPDATES.md): stable = the old design, beta = the redesign
+def updateChannel = 'beta'
+
 android {
     compileSdk 36
     if (getGradle().getGradleVersion().substring(0, 1).toInteger() >= 8) {
@@ -14,10 +17,12 @@ android {
     defaultConfig {
         minSdkVersion 21
         targetSdk 36
-        versionCode 64
-        versionName '7.3.1'
+        // beta (the redesign) counts from 100 so it never meets the stable codes (65, 66…)
+        versionCode 100
+        versionName '8.0.0-beta1'
 
         buildConfigField "String", "MY_CLOUD_API", '"http://task.poe.pl.ua:8880/app/"'
+        buildConfigField "String", "UPDATE_CHANNEL", "\"${updateChannel}\""
         buildConfigField "String", "MY_PHOTO_STORAGE", '"\\\\\\\\Ad-data\\\\media\\\\taskabon\\\\"'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -52,6 +57,50 @@ android {
         buildConfig true
     }
 
+    // play: the Google Play build (Play installs its updates);
+    // direct: the APK sent by hand, updates itself from the task server (DirectAppUpdater)
+    flavorDimensions = ['distribution']
+    productFlavors {
+        play {
+            dimension 'distribution'
+        }
+        direct {
+            dimension 'distribution'
+        }
+    }
+}
+
+// The APK build updates itself from the task server (DEPLOY-UPDATES.md). release.properties is written
+// next to the directRelease APK, wherever the signing wizard puts it, from the version above and
+// src/direct/release-notes.txt (one item per line). A release = the APK, then this file, into the
+// server's folder of the channel set at the top (the comment in the file names it).
+android.applicationVariants.all { variant ->
+    if (variant.name != 'directRelease') return
+    def notesFile = file('src/direct/release-notes.txt')
+    // plain values only: the configuration cache can't store the variant object
+    def versionCode = variant.versionCode
+    def versionName = variant.versionName
+    def channel = updateChannel
+    variant.packageApplicationProvider.configure { task ->
+        task.inputs.file(notesFile)
+        def outDirProvider = task.outputDirectory
+        task.doLast {
+            def outDir = outDirProvider.get().asFile
+            def apk = outDir.listFiles().find { it.name.endsWith('.apk') }
+            def notes = notesFile.readLines('UTF-8').collect { it.trim() }.findAll { it }
+                .collect { '• ' + it.replace('\\', '\\\\') }.join('\\n')
+            def text = """versionCode=${versionCode}
+versionName=${versionName}
+# raise only when old versions must update before they can work: the dialog can't be put off below it
+minVersionCode=0
+# goes into the server's update/${channel == 'stable' ? 'taskabon' : 'taskabon-' + channel}/ folder; elsewhere it is ignored
+channel=${channel}
+apk=${apk.name}
+notes=${notes}
+"""
+            new File(outDir, 'release.properties').write(text, 'UTF-8')
+        }
+    }
 }
 
 dependencies {
