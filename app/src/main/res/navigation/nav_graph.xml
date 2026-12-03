@@ -14,6 +14,13 @@
             app:destination="@id/taskDetailFragment"
             app:popUpTo="@id/tasksFragment"
             app:popUpToInclusive="false" />
+        <!-- the bottom bar: straight into the walk, or to the search of the task in work -->
+        <action
+            android:id="@+id/action_tasksFragment_to_userInfoFragment"
+            app:destination="@id/userInfoFragment" />
+        <action
+            android:id="@+id/action_tasksFragment_to_findUserFragment"
+            app:destination="@id/findUserFragment" />
         <argument
             android:name="taskId"
             app:argType="integer" />

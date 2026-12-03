@@ -35,6 +35,7 @@ import ua.POE.Task_abon.BuildConfig
 import ua.POE.Task_abon.R
 import ua.POE.Task_abon.databinding.FragmentTasksBinding
 import ua.POE.Task_abon.presentation.model.Task
+import ua.POE.Task_abon.presentation.model.TaskItem
 import ua.POE.Task_abon.presentation.adapters.TaskListAdapter
 import ua.POE.Task_abon.presentation.ui.task.dialog.ClearTaskDataDialogFragment
 import ua.POE.Task_abon.presentation.ui.task.dialog.DeleteTaskDialogFragment
@@ -49,6 +50,7 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
     private val viewModel: TaskViewModel by viewModels()
     private var adapter: TaskListAdapter by autoCleaned { TaskListAdapter(requireContext()) }
     private var taskId: Int = 0
+    private var shownTasks: List<TaskItem> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,6 +128,48 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
         }
         binding.addButton.setOnClickListener { chooseFile() }
         binding.infoButton.setOnClickListener { showInfo() }
+        binding.navTasks.setOnClickListener { binding.scroll.smoothScrollTo(0, 0) }
+        binding.navSearch.setOnClickListener { shownTasks.firstOrNull()?.let { navigateToSearch(it.task) } }
+        binding.navUpload.setOnClickListener { chooseTaskToUpload() }
+        binding.continueButton.setOnClickListener { shownTasks.firstOrNull()?.let { continueRoute(it) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // the sort order and today's saves may have changed in the list or the card
+        viewModel.refresh()
+    }
+
+    /** Straight to the next customer of the task in work, in the order its list is sorted. */
+    private fun continueRoute(item: TaskItem) {
+        val route = item.route ?: return
+        val next = route.nextId ?: return
+        if (findNavController().currentDestination?.id != R.id.tasksFragment) return
+        findNavController().navigate(
+            TasksFragmentDirections.actionTasksFragmentToUserInfoFragment(
+                item.task.id, item.task.filial, next, item.total
+            ).setOrder(route.order)
+        )
+    }
+
+    private fun navigateToSearch(task: Task) {
+        if (findNavController().currentDestination?.id != R.id.tasksFragment) return
+        findNavController().navigate(TasksFragmentDirections.actionTasksFragmentToFindUserFragment(task))
+    }
+
+    private fun chooseTaskToUpload() {
+        val tasks = shownTasks
+        when (tasks.size) {
+            0 -> return
+            1 -> createXmlDocument(tasks[0].task)
+            else -> MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.choose_task_to_upload)
+                .setItems(tasks.map { getString(R.string.done_of, it.done, it.total).let { p -> it.task.name + " · " + p } }.toTypedArray()) { _, which ->
+                    createXmlDocument(tasks[which].task)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
     }
 
     private fun observeViewModel() {
@@ -134,6 +178,15 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
                 viewModel.tasks.collectLatest { tasks ->
                     binding.taskCount.text = tasks.size.toString()
                     binding.customerCount.text = tasks.sumOf { it.total }.toString()
+                    shownTasks = tasks
+                    val route = tasks.firstOrNull()?.route
+                    binding.updatedAt.visibility = if (route?.updatedAt != null) View.VISIBLE else View.GONE
+                    binding.updatedAt.text = route?.updatedAt?.let { getString(R.string.updated_at, it) }
+                    binding.bottomBar.visibility = if (tasks.isNotEmpty()) View.VISIBLE else View.GONE
+                    val next = route?.nextPosition
+                    binding.continueButton.visibility = if (next != null) View.VISIBLE else View.GONE
+                    binding.continueButton.contentDescription =
+                        next?.let { getString(R.string.continue_route_next, it) } ?: getString(R.string.continue_route)
                     if (tasks.isNotEmpty()) {
                         adapter.submitList(tasks)
                         binding.noTasks.visibility = View.GONE

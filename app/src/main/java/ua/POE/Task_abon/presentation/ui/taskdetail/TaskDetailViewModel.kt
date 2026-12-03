@@ -30,7 +30,9 @@ import ua.POE.Task_abon.presentation.model.MARKS_SEARCH_KEY
 import ua.POE.Task_abon.presentation.model.SearchMap
 import ua.POE.Task_abon.presentation.model.SortMode
 import ua.POE.Task_abon.presentation.model.Task
+import ua.POE.Task_abon.utils.CustomerRoute
 import ua.POE.Task_abon.utils.CustomerSorting
+import ua.POE.Task_abon.utils.RoutePoint
 import ua.POE.Task_abon.utils.getIcons
 import javax.inject.Inject
 
@@ -48,7 +50,7 @@ class TaskDetailViewModel @Inject constructor(
     private val taskId = task?.id ?: throw NullPointerException("taskId in null")
     private val searchParams = savedStateHandle.get<SearchMap>("searchList")
 
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(CustomerRoute.PREFS, Context.MODE_PRIVATE)
     private val icons = context.getIcons()
 
     private val data = MutableStateFlow<LoadedData?>(null)
@@ -117,7 +119,7 @@ class TaskDetailViewModel @Inject constructor(
         refresh()
     }
 
-    private fun sortKey() = "sort_mode_${taskId}"
+    private fun sortKey() = CustomerRoute.sortKey(taskId)
 
     private fun readSortMode(): SortMode =
         prefs.getString(sortKey(), null)
@@ -130,17 +132,18 @@ class TaskDetailViewModel @Inject constructor(
         val c: CustomerMainData,
         val street: String,
         val streetName: String,
-        val city: String,
-        val house: String,
-        val apartment: String,
-        val tp: String,
-        val line: String,
-        val pole: String,
+        override val city: String,
+        override val house: String,
+        override val apartment: String,
+        override val tp: String,
+        override val line: String,
+        override val pole: String,
         val isDone: Boolean,
         val isFailed: Boolean,
         val failReason: String?,
-    ) {
-        val streetSort = streetName.replace(Regex("\\(.*?\\)"), "").trim()
+    ) : RoutePoint {
+        override val id get() = c.id
+        override val streetSort = streetName.replace(Regex("\\(.*?\\)"), "").trim()
         val processed get() = isDone || isFailed
     }
 
@@ -168,24 +171,8 @@ class TaskDetailViewModel @Inject constructor(
         )
     }
 
-    private val nat = CustomerSorting.natural
-    private val byAddress: Comparator<Prepared> = Comparator { a, b ->
-        var r = nat.compare(a.city, b.city)
-        if (r == 0) r = (if (a.streetSort.isEmpty()) 1 else 0) - (if (b.streetSort.isEmpty()) 1 else 0)
-        if (r == 0) r = nat.compare(a.streetSort, b.streetSort)
-        if (r == 0) r = nat.compare(a.house, b.house)
-        if (r == 0) r = nat.compare(a.apartment, b.apartment)
-        if (r == 0) r = a.c.id - b.c.id
-        r
-    }
-    private val byNetwork: Comparator<Prepared> = Comparator { a, b ->
-        var r = (if (a.tp.isEmpty()) 1 else 0) - (if (b.tp.isEmpty()) 1 else 0)
-        if (r == 0) r = nat.compare(a.tp, b.tp)
-        if (r == 0) r = nat.compare(a.line, b.line)
-        if (r == 0) r = nat.compare(a.pole, b.pole)
-        if (r == 0) r = byAddress.compare(a, b)
-        r
-    }
+    private val byAddress = Comparator<Prepared> { a, b -> CustomerRoute.byAddress.compare(a, b) }
+    private val byNetwork = Comparator<Prepared> { a, b -> CustomerRoute.byNetwork.compare(a, b) }
 
     // "Човновий (Лодочний)" and "Човновий" are the same street: group by the name without brackets
     private fun streetKey(p: Prepared, multiCity: Boolean): String {
@@ -342,7 +329,6 @@ class TaskDetailViewModel @Inject constructor(
     }
 
     companion object {
-        private const val PREFS = "customer_list"
         private const val DONE = "Виконано"
         const val NOT_FINISHED = "Не виконано"
         const val ALL = "Всі"

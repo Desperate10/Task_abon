@@ -186,6 +186,18 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                     positionNumber = pos
                     positionTotal = total
                     binding.saveSubtitle.text = if (total > 1) getString(R.string.next_position, pos % total + 1) else ""
+                    if (total > 1) {
+                        // name the next customer too, as in the design: "далі № 13 · Савчук О. М."
+                        val nextIndex = order?.getOrNull(pos % total) ?: (if (index < total) index + 1 else 1)
+                        val nextPos = pos % total + 1
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val name = viewModel.customerName(nextIndex)
+                            if (name.isNotEmpty() && positionNumber == pos) {
+                                binding.saveSubtitle.text = getString(R.string.next_position, nextPos) +
+                                    " · " + ua.POE.Task_abon.utils.CustomerSorting.shortName(name)
+                            }
+                        }
+                    }
                     if (lastIndex != null && lastIndex != index && isEntry()) exitEntry()
                     lastIndex = index
                 }
@@ -197,7 +209,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                     renderMode(block == RESULTS_BLOCK)
                     for (i in 0 until binding.blockName.childCount) {
                         val chip = binding.blockName.getChildAt(i) as? com.google.android.material.chip.Chip
-                        chip?.isChecked = chip?.text == block
+                        chip?.isChecked = chip?.tag == block
                     }
                 }
             }
@@ -432,7 +444,10 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         val selected = viewModel.selectedBlock.value
         infoBlocks.forEach { name ->
             val chip = com.google.android.material.chip.Chip(requireContext()).apply {
-                text = name
+                // "Фін.інформація" -> "Фін.": every tab says "інформація", so it only takes room
+                text = shortBlockName(name)
+                tag = name
+                contentDescription = name
                 isCheckable = true
                 isCheckedIconVisible = false
                 setEnsureMinTouchTargetSize(false)
@@ -465,6 +480,11 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             }
             group.addView(chip)
         }
+    }
+
+    private fun shortBlockName(name: String): String {
+        val short = name.replace(Regex("\\s*інформація\\s*$", RegexOption.IGNORE_CASE), "").trim()
+        return short.ifEmpty { name }
     }
 
     private fun color(res: Int) = ContextCompat.getColor(requireContext(), res)

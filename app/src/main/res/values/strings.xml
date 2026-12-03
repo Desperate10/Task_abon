@@ -105,6 +105,17 @@
     <string name="status_ready">Готово</string>
     <string name="upload_short">Вигрузити</string>
     <string name="task_actions">Дії із завданням</string>
+    <string name="ticks_legend">Кожна риска — один абонент</string>
+    <string name="all_visited">усіх пройдено</string>
+    <string name="saved_today">+%1$d сьогодні</string>
+    <string name="updated_at">оновлено %1$s</string>
+    <string name="done_of">%1$d з %2$d</string>
+    <string name="nav_tasks">Завдання</string>
+    <string name="nav_search">Пошук</string>
+    <string name="nav_upload">Вигрузка</string>
+    <string name="continue_route">Продовжити обхід</string>
+    <string name="continue_route_next">Продовжити обхід: абонент №%1$d</string>
+    <string name="choose_task_to_upload">Яке завдання вигрузити?</string>
 
     <!-- Design D: search -->
     <string name="find_title">Знайти\nабонента</string>

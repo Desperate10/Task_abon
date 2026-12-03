@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/d_bg"
-    android:clipToPadding="false"
-    android:fillViewport="true"
     tools:context=".presentation.ui.task.TasksFragment">
+
+<androidx.core.widget.NestedScrollView
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
     <LinearLayout
         android:id="@+id/content"
@@ -18,7 +23,7 @@
         android:paddingStart="20dp"
         android:paddingTop="16dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="112dp">
 
         <!-- brand row -->
         <LinearLayout
@@ -151,15 +156,33 @@
                 app:tint="@color/d_ink" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
-            android:layout_marginBottom="12dp"
-            android:text="@string/in_progress"
-            android:textColor="@color/d_ink"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_marginBottom="6dp"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/in_progress"
+                android:textColor="@color/d_ink"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/updated_at"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/d_muted"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="оновлено 14:32"
+                tools:visibility="visible" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/no_tasks"
@@ -203,3 +226,77 @@
             tools:listitem="@layout/row_task" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
+
+    <!-- bottom bar (design D1): sections on a white pill, and the way back into the walk -->
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="20dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/d_bg_nav"
+            android:orientation="horizontal"
+            android:padding="6dp">
+
+            <ImageButton
+                android:id="@+id/nav_tasks"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/d_bg_circle_ink"
+                android:contentDescription="@string/nav_tasks"
+                android:src="@drawable/d_ic_tasks"
+                app:tint="@color/d_surface" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/nav_search"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/nav_search"
+                android:src="@drawable/d_ic_search"
+                app:tint="@color/d_ink" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/nav_upload"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/nav_upload"
+                android:src="@drawable/d_ic_upload"
+                app:tint="@color/d_ink" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/continue_button"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/d_bg_circle_lime"
+            android:contentDescription="@string/continue_route"
+            android:src="@drawable/d_ic_arrow"
+            app:tint="@color/d_ink" />
+    </LinearLayout>
+</FrameLayout>

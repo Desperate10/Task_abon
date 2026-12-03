@@ -31,5 +31,6 @@
     <color name="d_sticker_blue">#9ED4FF</color>
     <color name="d_sticker_pink">#FFA6D2</color>
     <color name="d_lavender_line">#B6A9EC</color>
+    <color name="d_lavender_ink">#7A6FB3</color>
     <color name="d_track">#B3FFFFFF</color>
 </resources>

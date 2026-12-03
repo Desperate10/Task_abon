@@ -475,6 +475,12 @@ class UserInfoViewModel @Inject constructor(
         customer.setDone(taskId, num)
     }
 
+    /** The customer's name, for "далі № 13 · Савчук О. М." on the save button; "" when there is none. */
+    suspend fun customerName(index: Int): String = withContext(Dispatchers.IO) {
+        runCatching { customer.getFieldsValue("TD$taskId", listOf("family"), index)["family"] }
+            .getOrNull()?.trim().orEmpty()
+    }
+
     private fun getCustomerMissingData(): HashMap<String, String> {
         val fields =
             listOf(

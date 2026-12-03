@@ -140,7 +140,8 @@ object CustomerSorting {
     fun shortName(full: String): String {
         val p = full.trim().split(Regex("\\s+"))
         if (p.size < 2) return full.trim()
-        return p[0] + " " + p.drop(1).joinToString(" ") { it.take(1) + "." }
+        // "Бородай К.Л." already has its initials: keep them
+        return p[0] + " " + p.drop(1).joinToString(" ") { if (it.contains('.')) it else it.take(1) + "." }
     }
 
     private val shortLabels = mapOf(
