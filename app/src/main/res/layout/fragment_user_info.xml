@@ -498,6 +498,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:stretchColumns="*" />
+
+            <TextView
+                android:id="@+id/info_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp"
+                android:text="@string/info_block_empty"
+                android:textColor="@color/d_muted"
+                android:textSize="15sp"
+                android:visibility="gone" />
         </LinearLayout>
 
     </LinearLayout>

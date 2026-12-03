@@ -100,14 +100,24 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var zone3watcher: TextWatcher? = null
 
     private var latestTmpUri: Uri? = null
+    // customer whose info card height is being kept (see updateView)
+    private var infoCardCustomer = -1
+    // file the camera is writing into; becomes latestTmpUri only when the shot succeeds
+    private var pendingPhotoUri: Uri? = null
     // customer index, status position and data last applied to the form by the savedData collector
-    private var appliedSavedDataKey: Triple<Int, Int, SavedData>? = null
+    private var appliedSavedDataKey: Pair<Int, SavedData>? = null
     private val takeImageResult =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
+            val uri = pendingPhotoUri ?: return@registerForActivityResult
+            pendingPhotoUri = null
             if (isSuccess) {
-                latestTmpUri?.let { uri ->
-                    setPic(uri)
-                }
+                // the new shot replaces the previous photo only now, so a cancelled shot keeps it
+                if (latestTmpUri != null && latestTmpUri != uri) deletePhoto()
+                latestTmpUri = uri
+                setPic(uri)
+            } else {
+                // cancelled: drop the empty file instead of attaching it to the customer
+                deletePhotoFile(uri)
             }
         }
 
@@ -147,6 +157,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             zone1 = savedInstanceState.getString("zone1") ?: ""
             zone2 = savedInstanceState.getString("zone2") ?: ""
             zone3 = savedInstanceState.getString("zone3") ?: ""
+            latestTmpUri = savedInstanceState.getString("photoUri")?.let(Uri::parse)
+            pendingPhotoUri = savedInstanceState.getString("pendingPhotoUri")?.let(Uri::parse)
 
         }
 
@@ -268,7 +280,9 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                     // gets the same data again (replay, or a fresh read after WhileSubscribed timed out).
                     // Re-applying it would run resetFields() and wipe what the user has typed, so only
                     // apply when the customer, the status or the saved data really changed.
-                    val applyKey = Triple(viewModel.customerIndex.value, viewModel.statusSpinnerPosition.value, savedData)
+                    // The status is not part of the key: this flow also re-emits when the status changes
+                    // (the source list depends on it), and re-applying then wiped the typed readings.
+                    val applyKey = viewModel.customerIndex.value to savedData
                     if (applyKey == appliedSavedDataKey) return@collectLatest
                     appliedSavedDataKey = applyKey
                     resetFields()
@@ -435,7 +449,19 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                     )
                 )
                 isChecked = name == selected
-                setOnClickListener { lastInfoBlock = name; viewModel.setSelectedBlock(name) }
+                setOnClickListener { chip ->
+                    lastInfoBlock = name
+                    viewModel.setSelectedBlock(name)
+                    // bring a half-hidden chip fully into view
+                    (group.parent as? android.widget.HorizontalScrollView)?.let { scroller ->
+                        val left = chip.left - dp(16)
+                        val right = chip.right + dp(16) - scroller.width
+                        when {
+                            left < scroller.scrollX -> scroller.smoothScrollTo(left, 0)
+                            right > scroller.scrollX -> scroller.smoothScrollTo(right, 0)
+                        }
+                    }
+                }
             }
             group.addView(chip)
         }
@@ -711,16 +737,26 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         featureItems = customerFeatures
         val group = binding.results.featureChips
         group.removeAllViews()
-        val visible = customerFeatures.filterIndexed { i, item -> i < FEATURES_SHOWN || item.isSelected }
-        visible.forEach { item ->
-            group.addView(toggleChip(item.name, item.isSelected) {
-                viewModel.setItems(featureItems.map { if (it.code == item.code) it.copy(isSelected = !it.isSelected) else it })
+        // only the selected characteristics, the first few of them; the full list lives in the dialog
+        val selected = customerFeatures.filter { it.isSelected }
+        selected.take(FEATURES_SHOWN).forEach { item ->
+            group.addView(selectedFeature(item.name) {
+                viewModel.setItems(featureItems.map { if (it.code == item.code) it.copy(isSelected = false) else it })
             })
         }
-        val hidden = customerFeatures.size - visible.size
-        if (hidden > 0) {
-            group.addView(com.google.android.material.chip.Chip(requireContext()).apply {
-                text = getString(R.string.more_count, hidden)
+        val hidden = selected.size - FEATURES_SHOWN
+        group.addView(com.google.android.material.chip.Chip(requireContext()).apply {
+            text = when {
+                hidden > 0 -> getString(R.string.more_count, hidden)
+                selected.isEmpty() -> getString(R.string.features_add)
+                else -> getString(R.string.features_add_more)
+            }
+            if (hidden <= 0) {
+                chipIcon = ContextCompat.getDrawable(context, R.drawable.d_ic_plus)
+                chipIconTint = android.content.res.ColorStateList.valueOf(color(R.color.d_ink))
+                isChipIconVisible = true
+            }
+            run {
                 setEnsureMinTouchTargetSize(false)
                 chipMinHeight = 40f * resources.displayMetrics.density
                 chipBackgroundColor = android.content.res.ColorStateList.valueOf(color(R.color.d_bg))
@@ -728,9 +764,27 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 chipStrokeColor = android.content.res.ColorStateList.valueOf(color(R.color.d_lavender_line))
                 setTextColor(color(R.color.d_ink))
                 setOnClickListener { showFeatureDialog() }
-            })
-        }
+            }
+        })
     }
+
+    /** A selected characteristic: wraps instead of being cut off; × removes it. */
+    private fun selectedFeature(name: String, onRemove: () -> Unit) =
+        TextView(requireContext()).apply {
+            text = name
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(color(R.color.d_surface))
+            background = ContextCompat.getDrawable(context, R.drawable.d_bg_feature_selected)
+            minHeight = dp(40)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            compoundDrawablePadding = dp(8)
+            val check = ContextCompat.getDrawable(context, R.drawable.d_ic_check)?.mutate()?.apply { setTint(color(R.color.d_lime)) }
+            val close = ContextCompat.getDrawable(context, R.drawable.d_ic_close)?.mutate()?.apply { setTint(color(R.color.d_surface)) }
+            setCompoundDrawablesRelativeWithIntrinsicBounds(check, null, close, null)
+            contentDescription = getString(R.string.features_remove) + ": " + name
+            setOnClickListener { onRemove() }
+        }
 
     private fun getFeatureSpinnerText() =
         featureItems.filter { it.isSelected }
@@ -747,11 +801,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 checked[which] = isChecked
             }
             .setPositiveButton(android.R.string.ok) { dialog, _ -> dialog.cancel() }
-            .setNeutralButton(android.R.string.selectAll) { dialog, _ ->
-                checked.fill(true)
-                dialog.cancel()
-            }
-            .setNegativeButton(R.string.remove_all) { dialog, _ ->
+            .setNegativeButton(R.string.features_clear) { dialog, _ ->
                 checked.fill(false)
                 dialog.cancel()
             }
@@ -969,18 +1019,27 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun pickPhoto() {
-        deletePhoto()
         lifecycleScope.launchWhenStarted {
             getTmpFileUri().let { uri ->
-                latestTmpUri = uri
+                pendingPhotoUri = uri
                 takeImageResult.launch(uri)
             }
         }
     }
 
+    private fun deletePhotoFile(uri: Uri) {
+        try {
+            requireContext().contentResolver.delete(uri, null, null)
+        } catch (e: Exception) {
+            Log.w("UserInfoFragment", "Could not delete photo file", e)
+        }
+    }
+
     private fun deletePhoto() {
         binding.results.addPhoto.setImageDrawable(null)
+        latestTmpUri?.let { deletePhotoFile(it) }
         viewModel.deletePhoto(latestTmpUri)
+        latestTmpUri = null
     }
 
     private fun setPic(uri: Uri) {
@@ -1128,6 +1187,8 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         savedInstanceState.putString("zone1", binding.results.newMeters1.text.toString())
         savedInstanceState.putString("zone2", binding.results.newMeters2.text.toString())
         savedInstanceState.putString("zone3", binding.results.newMeters3.text.toString())
+        savedInstanceState.putString("photoUri", latestTmpUri?.toString())
+        savedInstanceState.putString("pendingPhotoUri", pendingPhotoUri?.toString())
         savedInstanceState.putString("newOpr", binding.opr?.text.toString())
         savedInstanceState.putString("newOprNote", binding.oprNote?.text.toString())
         savedInstanceState.putString("newOprLat", binding.pillarLatitude?.text.toString())
@@ -1140,7 +1201,14 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         binding.personalAccount.text = basicInfo.personalAccount
         binding.address.text = basicInfo.address
         binding.name.text = basicInfo.name
-        binding.results.entryTitle.text = "№ $positionNumber · " + ua.POE.Task_abon.utils.CustomerSorting.shortName(basicInfo.name)
+        // the name is the bold part; the number stays muted and regular
+        val number = "№ $positionNumber · "
+        binding.results.entryTitle.text = android.text.SpannableString(
+            number + ua.POE.Task_abon.utils.CustomerSorting.shortName(basicInfo.name)
+        ).apply {
+            setSpan(android.text.style.ForegroundColorSpan(color(R.color.d_muted)), 0, number.length, 0)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), number.length, length, 0)
+        }
         binding.counter.text = basicInfo.counter
         binding.meterPlace.text = basicInfo.counterPlace
         binding.meterPlace.visibility = if (basicInfo.counterPlace.isBlank()) GONE else VISIBLE
@@ -1184,12 +1252,21 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun updateView(tdHash: Map<String, String>) {
+        // Switching to a block with fewer rows shrank the card, the page got shorter and the scroll
+        // view jumped. Keep the tallest height this customer's card has had; reset for a new customer.
+        val card = binding.infoCard
+        val index = viewModel.customerIndex.value
+        card.minimumHeight = if (index != infoCardCustomer) 0 else maxOf(card.minimumHeight, card.height)
+        infoCardCustomer = index
         binding.infoTable.removeAllViews()
+        var rows = 0
         tdHash.forEach { (key, value) ->
             if (key.isNotEmpty() && value.isNotBlank()) {
                 createRow(key, value)
+                rows++
             }
         }
+        binding.infoEmpty.visibility = if (rows == 0) VISIBLE else GONE
     }
 
     @SuppressLint("InflateParams")
@@ -1287,7 +1364,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     companion object {
         const val ZONE_COUNT_2 = 2
         const val RESULTS_BLOCK = "Результати"
-        const val FEATURES_SHOWN = 6
+        const val FEATURES_SHOWN = 3
         const val ZONE_COUNT_3 = 3
         const val EVERY_SECOND = 1000L
         const val EVERY_10M = 10f

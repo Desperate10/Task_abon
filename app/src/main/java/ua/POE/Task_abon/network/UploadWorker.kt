@@ -129,8 +129,14 @@ class UploadWorker @AssistedInject constructor(
 
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
 
+        val body = response.body()
         return when {
-            response.isSuccessful -> Result.success()
+            // the server answers 200 with error = true when it could not store a photo
+            response.isSuccessful && body != null && !body.error -> Result.success()
+            response.isSuccessful -> {
+                Log.e(TAG, "Server did not store the photos: ${body?.message ?: "empty response"}")
+                retryOrFail()
+            }
             response.code() >= 500 -> retryOrFail()
             else -> Result.failure()
         }
