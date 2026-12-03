@@ -71,7 +71,7 @@ class XmlRead @Inject constructor(
                                 val count = parser.getAttributeValue(5)
                                 var filial = ""
                                 var isJur = "0"
-                                if (parser.attributeCount == 8) filial = parser.getAttributeValue(7)
+                                if (parser.attributeCount >= 8) filial = parser.getAttributeValue(7)
                                 if (parser.attributeCount == 9) isJur =
                                     (count.toInt() - parser.getAttributeValue(8).toInt()).toString()
                                 taskDao.insert(
