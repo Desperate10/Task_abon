@@ -1,6 +1,5 @@
 package ua.POE.Task_abon.presentation.ui.userinfo
 
-import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -21,7 +20,6 @@ import ua.POE.Task_abon.data.mapper.toTaskInfo
 import ua.POE.Task_abon.presentation.model.*
 import ua.POE.Task_abon.utils.getNeededEmojis
 import ua.POE.Task_abon.utils.mapLatestIterable
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import javax.inject.Inject
@@ -594,9 +592,8 @@ class UserInfoViewModel @Inject constructor(
         return _isResultSaved.value
     }
 
-    fun deletePhoto(uri: Uri?) {
+    fun deletePhoto() {
         viewModelScope.launch {
-            uri?.path?.let { File(it).delete() }
             withContext(Dispatchers.IO) {
                 result.deletePhoto(taskId, _customerIndex.value)
             }

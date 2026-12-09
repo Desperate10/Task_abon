@@ -25,6 +25,7 @@ import ua.POE.Task_abon.presentation.model.Task
 import ua.POE.Task_abon.presentation.model.TaskItem
 import ua.POE.Task_abon.presentation.model.TaskRoute
 import ua.POE.Task_abon.utils.CustomerRoute
+import ua.POE.Task_abon.utils.PhotoCleanup
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,7 +34,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TaskViewModel @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val dynamicTaskData: TaskDataDaoImpl,
     private val task: TaskDao,
     private val directory: DirectoryDao,
@@ -134,6 +135,7 @@ class TaskViewModel @Inject constructor(
 
     fun clearTaskData(taskId: Int) = viewModelScope.launch {
         dynamicTaskData.setUnDone(taskId)
+        removePhotos(taskId)
         result.delete(taskId)
         timing.delete(taskId)
     }
@@ -142,8 +144,14 @@ class TaskViewModel @Inject constructor(
         task.delete(taskId)
         dynamicTaskData.deleteTable(taskId)
         directory.delete(taskId)
+        removePhotos(taskId)
         result.delete(taskId)
         timing.delete(taskId)
+    }
+
+    /** Deletes the task's photo files, or marks them to be deleted after their upload. */
+    private suspend fun removePhotos(taskId: Int) = withContext(Dispatchers.IO) {
+        PhotoCleanup.onTaskRemoved(context, workManager, result.getAllPhotos(taskId))
     }
 
     fun createXml(taskId: Int, uri: Uri?) {

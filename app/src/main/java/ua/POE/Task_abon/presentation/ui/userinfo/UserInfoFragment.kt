@@ -54,6 +54,7 @@ import ua.POE.Task_abon.presentation.ui.userinfo.textwatcher.DiffTextWatcher
 import ua.POE.Task_abon.utils.UniversalInsetsHelper
 import ua.POE.Task_abon.utils.autoCleaned
 import ua.POE.Task_abon.utils.getIcons
+import ua.POE.Task_abon.utils.hasPhoto
 import ua.POE.Task_abon.utils.onItemSelected
 import java.io.File
 import java.text.SimpleDateFormat
@@ -102,7 +103,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var latestTmpUri: Uri? = null
     // customer whose info card height is being kept (see updateView)
     private var infoCardCustomer = -1
-    // file the camera is writing into; becomes latestTmpUri only when the shot succeeds
+    // file the camera is writing into; becomes latestTmpUri only when the shot succeeds with a real photo
     private var pendingPhotoUri: Uri? = null
     // customer index, status position and data last applied to the form by the savedData collector
     private var appliedSavedDataKey: Pair<Int, SavedData>? = null
@@ -110,13 +111,13 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
             val uri = pendingPhotoUri ?: return@registerForActivityResult
             pendingPhotoUri = null
-            if (isSuccess) {
+            if (isSuccess && requireContext().contentResolver.hasPhoto(uri)) {
                 // the new shot replaces the previous photo only now, so a cancelled shot keeps it
                 if (latestTmpUri != null && latestTmpUri != uri) deletePhoto()
                 latestTmpUri = uri
                 setPic(uri)
             } else {
-                // cancelled: drop the empty file instead of attaching it to the customer
+                // cancelled or nothing written: drop the empty file instead of attaching it to the customer
                 deletePhotoFile(uri)
             }
         }
@@ -1058,39 +1059,24 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private fun deletePhoto() {
         binding.results.addPhoto.setImageDrawable(null)
         latestTmpUri?.let { deletePhotoFile(it) }
-        viewModel.deletePhoto(latestTmpUri)
+        viewModel.deletePhoto()
         latestTmpUri = null
     }
 
     private fun setPic(uri: Uri) {
-        // Get the dimensions of the View
-        val targetW: Int = binding.results.addPhoto.width
-        val targetH: Int = binding.results.addPhoto.height
+        val resolver = context?.contentResolver ?: return
+        // Read the size first, then decode a small copy (about THUMB_SIDE px) for the thumbnail.
+        // Does not depend on the view size, which is 0 right after the app is recreated.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMB_SIDE) sample *= 2
 
-        val bmOptions = BitmapFactory.Options().apply {
-            // Get the dimensions of the bitmap
-            inJustDecodeBounds = true
-
-            val photoW: Int = outWidth
-            val photoH: Int = outHeight
-
-            // Determine how much to scale down the image
-            val scaleFactor: Int =
-                1.coerceAtLeast((photoW / targetW).coerceAtMost(photoH / targetH))
-
-            // Decode the image file into a Bitmap sized to fill the View
-            inJustDecodeBounds = false
-            inSampleSize = scaleFactor
-        }
-
-        BitmapFactory.decodeStream(
-            context?.contentResolver?.openInputStream(uri),
-            null,
-            bmOptions
-        )?.also { bitmap ->
+        resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        }?.also { bitmap ->
             binding.results.addPhoto.setImageBitmap(bitmap)
             binding.results.addPhoto.scaleType = ImageView.ScaleType.CENTER_CROP
-
         }
     }
 
@@ -1344,7 +1330,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 lat = binding.lat.text.toString(),
                 lng = binding.lng.text.toString(),
                 isMainPhone = binding.results.checkBox.isChecked,
-                photoUri = latestTmpUri,
+                photoUri = latestTmpUri?.takeIf { requireContext().contentResolver.hasPhoto(it) },
                 pillarCheckedStatus = checkPillarStatus(),
                 newPillar = binding.opr?.text.toString(),
                 newPillarNote = binding.oprNote?.text.toString().replace("'", ""),
@@ -1388,5 +1374,6 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         const val ZONE_COUNT_3 = 3
         const val EVERY_SECOND = 1000L
         const val EVERY_10M = 10f
+        private const val THUMB_SIDE = 512
     }
 }
