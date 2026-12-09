@@ -23,6 +23,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import ua.POE.Task_abon.R
 import ua.POE.Task_abon.utils.ImageCompressor
+import ua.POE.Task_abon.utils.PhotoCleanup
 import ua.POE.Task_abon.utils.getFileName
 import ua.POE.Task_abon.utils.hasPhoto
 import java.io.File
@@ -119,8 +120,14 @@ class UploadWorker @AssistedInject constructor(
                 val body = UploadRequestBody(file, "image", this)
                 list.add(prepareFilePart(uri, body))
             }
-            if (list.isEmpty()) return Result.success()
-            return send(list)
+            if (list.isEmpty()) {
+                PhotoCleanup.onUploaded(context, uriStrings)
+                return Result.success()
+            }
+            val result = send(list)
+            // Photos of deleted tasks are no longer needed on the phone once the server has them
+            if (result is Result.Success) PhotoCleanup.onUploaded(context, uriStrings)
+            return result
         } finally {
             tempFiles.forEach { it.delete() }
         }
@@ -172,10 +179,13 @@ class UploadWorker @AssistedInject constructor(
         const val WORK_NAME = "upload_photo_worker"
         private const val URI_ARRAY = "URI_ARRAY"
         private const val MAX_ATTEMPTS = 5
+        /** One tag per photo, so a deleted task can tell which of its photos still wait for upload */
+        const val PHOTO_TAG_PREFIX = "photo:"
 
         fun makeRequest(uri: Array<String>) : OneTimeWorkRequest {
             return OneTimeWorkRequestBuilder<UploadWorker>().apply {
                 setInputData(workDataOf(URI_ARRAY to uri))
+                uri.forEach { addTag(PHOTO_TAG_PREFIX + it) }
                 setConstraints(makeConstraints())
             }.build()
         }

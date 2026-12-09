@@ -1,11 +1,13 @@
 package ua.POE.Task_abon.presentation.ui.task
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -20,6 +22,7 @@ import ua.POE.Task_abon.data.xml.XmlRead
 import ua.POE.Task_abon.data.xml.XmlWrite
 import ua.POE.Task_abon.network.UploadWorker
 import ua.POE.Task_abon.presentation.model.Task
+import ua.POE.Task_abon.utils.PhotoCleanup
 import ua.POE.Task_abon.utils.XmlResult
 import ua.POE.Task_abon.utils.mapLatestIterable
 import javax.inject.Inject
@@ -34,6 +37,7 @@ class TaskViewModel @Inject constructor(
     private val xmlRead: XmlRead,
     private val xmlWrite: XmlWrite,
     private val workManager: WorkManager,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _createXmlState = MutableSharedFlow<String>(0)
@@ -62,6 +66,7 @@ class TaskViewModel @Inject constructor(
 
     fun clearTaskData(taskId: Int) = viewModelScope.launch {
         dynamicTaskData.setUnDone(taskId)
+        removePhotos(taskId)
         result.delete(taskId)
         timing.delete(taskId)
     }
@@ -70,8 +75,14 @@ class TaskViewModel @Inject constructor(
         task.delete(taskId)
         dynamicTaskData.deleteTable(taskId)
         directory.delete(taskId)
+        removePhotos(taskId)
         result.delete(taskId)
         timing.delete(taskId)
+    }
+
+    /** Deletes the task's photo files, or marks them to be deleted after their upload. */
+    private suspend fun removePhotos(taskId: Int) = withContext(Dispatchers.IO) {
+        PhotoCleanup.onTaskRemoved(context, workManager, result.getAllPhotos(taskId))
     }
 
     fun createXml(taskId: Int, uri: Uri?) {
