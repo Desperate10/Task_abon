@@ -52,6 +52,7 @@ import ua.POE.Task_abon.presentation.ui.userinfo.listener.MyLocationListener
 import ua.POE.Task_abon.presentation.ui.userinfo.textwatcher.DiffTextWatcher
 import ua.POE.Task_abon.utils.UniversalInsetsHelper
 import ua.POE.Task_abon.utils.autoCleaned
+import ua.POE.Task_abon.utils.hasPhoto
 import ua.POE.Task_abon.utils.onItemSelected
 import java.io.File
 import java.text.SimpleDateFormat
@@ -84,12 +85,21 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var zone3watcher: TextWatcher? = null
 
     private var latestTmpUri: Uri? = null
+    // File the camera is writing to; becomes latestTmpUri only once a real photo is in it
+    private var pendingPhotoUri: Uri? = null
     private val takeImageResult =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
-            if (isSuccess) {
-                latestTmpUri?.let { uri ->
-                    setPic(uri)
-                }
+            val newUri = pendingPhotoUri ?: return@registerForActivityResult
+            pendingPhotoUri = null
+            val resolver = requireContext().contentResolver
+            if (isSuccess && resolver.hasPhoto(newUri)) {
+                // Only now drop the previous photo, so a cancelled "replace" keeps it
+                if (latestTmpUri != null) deletePhoto()
+                latestTmpUri = newUri
+                setPic(newUri)
+            } else {
+                // Camera cancelled or nothing written: remove the empty file
+                deletePhotoFile(newUri)
             }
         }
 
@@ -104,6 +114,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             zone1 = savedInstanceState.getString("zone1") ?: ""
             zone2 = savedInstanceState.getString("zone2") ?: ""
             zone3 = savedInstanceState.getString("zone3") ?: ""
+            pendingPhotoUri = savedInstanceState.getString("pendingPhotoUri")?.let(Uri::parse)
 
         }
 
@@ -627,10 +638,9 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun pickPhoto() {
-        deletePhoto()
         lifecycleScope.launchWhenStarted {
             getTmpFileUri().let { uri ->
-                latestTmpUri = uri
+                pendingPhotoUri = uri
                 takeImageResult.launch(uri)
             }
         }
@@ -638,7 +648,13 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
 
     private fun deletePhoto() {
         binding.results.addPhoto.setImageDrawable(null)
-        viewModel.deletePhoto(latestTmpUri)
+        latestTmpUri?.let { deletePhotoFile(it) }
+        viewModel.deletePhoto()
+        latestTmpUri = null
+    }
+
+    private fun deletePhotoFile(uri: Uri) {
+        runCatching { requireContext().contentResolver.delete(uri, null, null) }
     }
 
     private fun setPic(uri: Uri) {
@@ -776,6 +792,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
 
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         savedInstanceState.putInt("index", viewModel.customerIndex.value)
+        savedInstanceState.putString("pendingPhotoUri", pendingPhotoUri?.toString())
         savedInstanceState.putInt("sourcePosition", viewModel.sourceSpinnerPosition.value)
         savedInstanceState.putString("zone1", binding.results.newMeters1.text.toString())
         savedInstanceState.putString("zone2", binding.results.newMeters2.text.toString())
@@ -890,7 +907,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 lat = binding.lat.text.toString(),
                 lng = binding.lng.text.toString(),
                 isMainPhone = binding.results.checkBox.isChecked,
-                photoUri = latestTmpUri,
+                photoUri = latestTmpUri?.takeIf { requireContext().contentResolver.hasPhoto(it) },
                 pillarCheckedStatus = checkPillarStatus(),
                 newPillar = binding.opr?.text.toString(),
                 newPillarNote = binding.oprNote?.text.toString().replace("'", ""),

@@ -24,6 +24,7 @@ import okhttp3.RequestBody
 import ua.POE.Task_abon.R
 import ua.POE.Task_abon.utils.ImageCompressor
 import ua.POE.Task_abon.utils.getFileName
+import ua.POE.Task_abon.utils.hasPhoto
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -95,6 +96,11 @@ class UploadWorker @AssistedInject constructor(
         try {
             for (i in uriStrings.indices) {
                 val uri = uriStrings[i].toUri()
+                // A cancelled camera leaves an empty file behind; never send it
+                if (!context.contentResolver.hasPhoto(uri)) {
+                    Log.w(TAG, "Skipping missing or empty photo $uri")
+                    continue
+                }
                 // Keep the original file name: the server builds {filial}/{account} from it
                 val file = File(context.cacheDir, context.contentResolver.getFileName(uri))
                 tempFiles.add(file)
@@ -113,6 +119,7 @@ class UploadWorker @AssistedInject constructor(
                 val body = UploadRequestBody(file, "image", this)
                 list.add(prepareFilePart(uri, body))
             }
+            if (list.isEmpty()) return Result.success()
             return send(list)
         } finally {
             tempFiles.forEach { it.delete() }

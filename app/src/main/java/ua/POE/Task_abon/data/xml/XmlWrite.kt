@@ -11,6 +11,7 @@ import ua.POE.Task_abon.data.dao.TimingDao
 import ua.POE.Task_abon.data.entities.ResultEntity
 import ua.POE.Task_abon.data.entities.TimingEntity
 import ua.POE.Task_abon.utils.XmlResult
+import ua.POE.Task_abon.utils.hasPhoto
 import java.io.BufferedWriter
 import java.io.OutputStreamWriter
 import java.io.Writer
@@ -414,7 +415,9 @@ class XmlWrite @Inject constructor(
 
         for (i in results.indices) {
             var uri: Uri?
-            val photo = if (!results[i].photo.isNullOrEmpty()) {
+            val photo = if (!results[i].photo.isNullOrEmpty()
+                && context.contentResolver.hasPhoto(Uri.parse(results[i].photo))
+            ) {
                 uri = Uri.parse(results[i].photo)
                 BuildConfig.MY_PHOTO_STORAGE + results[i].filial + "\\" + results[i].numbpers + "\\" + uri.lastPathSegment
             } else {
