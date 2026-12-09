@@ -658,34 +658,19 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun setPic(uri: Uri) {
-        // Get the dimensions of the View
-        val targetW: Int = binding.results.addPhoto.width
-        val targetH: Int = binding.results.addPhoto.height
+        val resolver = context?.contentResolver ?: return
+        // Read the size first, then decode a small copy (about THUMB_SIDE px) for the thumbnail.
+        // Does not depend on the view size, which is 0 right after the app is recreated.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMB_SIDE) sample *= 2
 
-        val bmOptions = BitmapFactory.Options().apply {
-            // Get the dimensions of the bitmap
-            inJustDecodeBounds = true
-
-            val photoW: Int = outWidth
-            val photoH: Int = outHeight
-
-            // Determine how much to scale down the image
-            val scaleFactor: Int =
-                1.coerceAtLeast((photoW / targetW).coerceAtMost(photoH / targetH))
-
-            // Decode the image file into a Bitmap sized to fill the View
-            inJustDecodeBounds = false
-            inSampleSize = scaleFactor
-        }
-
-        BitmapFactory.decodeStream(
-            context?.contentResolver?.openInputStream(uri),
-            null,
-            bmOptions
-        )?.also { bitmap ->
+        resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        }?.also { bitmap ->
             binding.results.addPhoto.setImageBitmap(bitmap)
             binding.results.addPhoto.scaleType = ImageView.ScaleType.CENTER_CROP
-
         }
     }
 
@@ -949,5 +934,6 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         const val ZONE_COUNT_3 = 3
         const val EVERY_SECOND = 1000L
         const val EVERY_10M = 10f
+        private const val THUMB_SIDE = 512
     }
 }
