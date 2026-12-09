@@ -32,6 +32,9 @@
     <string name="enter">Ввести</string>
     <string name="add">Додати</string>
     <string name="about">Про програму</string>
+    <string name="install_id_line">ID для оновлень: %1$s</string>
+    <string name="copy_install_id">Копіювати ID</string>
+    <string name="install_id_copied">ID скопійовано</string>
     <string name="save">Зберегти</string>
     <string name="upload_task">Вигрузити завдання</string>
     <string name="delete_task">Видалити завдання</string>
