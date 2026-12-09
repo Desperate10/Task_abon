@@ -52,6 +52,7 @@ import ua.POE.Task_abon.presentation.ui.userinfo.listener.MyLocationListener
 import ua.POE.Task_abon.presentation.ui.userinfo.textwatcher.DiffTextWatcher
 import ua.POE.Task_abon.utils.UniversalInsetsHelper
 import ua.POE.Task_abon.utils.autoCleaned
+import ua.POE.Task_abon.utils.hasPhoto
 import ua.POE.Task_abon.utils.onItemSelected
 import java.io.File
 import java.text.SimpleDateFormat
@@ -84,12 +85,21 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     private var zone3watcher: TextWatcher? = null
 
     private var latestTmpUri: Uri? = null
+    // File the camera is writing to; becomes latestTmpUri only once a real photo is in it
+    private var pendingPhotoUri: Uri? = null
     private val takeImageResult =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { isSuccess ->
-            if (isSuccess) {
-                latestTmpUri?.let { uri ->
-                    setPic(uri)
-                }
+            val newUri = pendingPhotoUri ?: return@registerForActivityResult
+            pendingPhotoUri = null
+            val resolver = requireContext().contentResolver
+            if (isSuccess && resolver.hasPhoto(newUri)) {
+                // Only now drop the previous photo, so a cancelled "replace" keeps it
+                if (latestTmpUri != null) deletePhoto()
+                latestTmpUri = newUri
+                setPic(newUri)
+            } else {
+                // Camera cancelled or nothing written: remove the empty file
+                deletePhotoFile(newUri)
             }
         }
 
@@ -104,6 +114,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
             zone1 = savedInstanceState.getString("zone1") ?: ""
             zone2 = savedInstanceState.getString("zone2") ?: ""
             zone3 = savedInstanceState.getString("zone3") ?: ""
+            pendingPhotoUri = savedInstanceState.getString("pendingPhotoUri")?.let(Uri::parse)
 
         }
 
@@ -627,10 +638,9 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
     }
 
     private fun pickPhoto() {
-        deletePhoto()
         lifecycleScope.launchWhenStarted {
             getTmpFileUri().let { uri ->
-                latestTmpUri = uri
+                pendingPhotoUri = uri
                 takeImageResult.launch(uri)
             }
         }
@@ -638,38 +648,29 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
 
     private fun deletePhoto() {
         binding.results.addPhoto.setImageDrawable(null)
-        viewModel.deletePhoto(latestTmpUri)
+        latestTmpUri?.let { deletePhotoFile(it) }
+        viewModel.deletePhoto()
+        latestTmpUri = null
+    }
+
+    private fun deletePhotoFile(uri: Uri) {
+        runCatching { requireContext().contentResolver.delete(uri, null, null) }
     }
 
     private fun setPic(uri: Uri) {
-        // Get the dimensions of the View
-        val targetW: Int = binding.results.addPhoto.width
-        val targetH: Int = binding.results.addPhoto.height
+        val resolver = context?.contentResolver ?: return
+        // Read the size first, then decode a small copy (about THUMB_SIDE px) for the thumbnail.
+        // Does not depend on the view size, which is 0 right after the app is recreated.
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMB_SIDE) sample *= 2
 
-        val bmOptions = BitmapFactory.Options().apply {
-            // Get the dimensions of the bitmap
-            inJustDecodeBounds = true
-
-            val photoW: Int = outWidth
-            val photoH: Int = outHeight
-
-            // Determine how much to scale down the image
-            val scaleFactor: Int =
-                1.coerceAtLeast((photoW / targetW).coerceAtMost(photoH / targetH))
-
-            // Decode the image file into a Bitmap sized to fill the View
-            inJustDecodeBounds = false
-            inSampleSize = scaleFactor
-        }
-
-        BitmapFactory.decodeStream(
-            context?.contentResolver?.openInputStream(uri),
-            null,
-            bmOptions
-        )?.also { bitmap ->
+        resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        }?.also { bitmap ->
             binding.results.addPhoto.setImageBitmap(bitmap)
             binding.results.addPhoto.scaleType = ImageView.ScaleType.CENTER_CROP
-
         }
     }
 
@@ -776,6 +777,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
 
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         savedInstanceState.putInt("index", viewModel.customerIndex.value)
+        savedInstanceState.putString("pendingPhotoUri", pendingPhotoUri?.toString())
         savedInstanceState.putInt("sourcePosition", viewModel.sourceSpinnerPosition.value)
         savedInstanceState.putString("zone1", binding.results.newMeters1.text.toString())
         savedInstanceState.putString("zone2", binding.results.newMeters2.text.toString())
@@ -890,7 +892,7 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
                 lat = binding.lat.text.toString(),
                 lng = binding.lng.text.toString(),
                 isMainPhone = binding.results.checkBox.isChecked,
-                photoUri = latestTmpUri,
+                photoUri = latestTmpUri?.takeIf { requireContext().contentResolver.hasPhoto(it) },
                 pillarCheckedStatus = checkPillarStatus(),
                 newPillar = binding.opr?.text.toString(),
                 newPillarNote = binding.oprNote?.text.toString().replace("'", ""),
@@ -932,5 +934,6 @@ class UserInfoFragment : Fragment(), View.OnClickListener,
         const val ZONE_COUNT_3 = 3
         const val EVERY_SECOND = 1000L
         const val EVERY_10M = 10f
+        private const val THUMB_SIDE = 512
     }
 }

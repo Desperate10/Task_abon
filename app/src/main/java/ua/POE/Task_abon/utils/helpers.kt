@@ -114,6 +114,17 @@ fun getEmojiByUnicode(reactionCode: String?): String {
     return ""
 }
 
+/** Size of the file behind [uri] in bytes; 0 if it is missing or unreadable. */
+fun ContentResolver.photoSize(uri: Uri): Long =
+    try {
+        openAssetFileDescriptor(uri, "r")?.use { it.length.coerceAtLeast(0) } ?: 0
+    } catch (e: Exception) {
+        0
+    }
+
+/** True if [uri] points at a real, non-empty photo (an empty file is left behind by a cancelled camera). */
+fun ContentResolver.hasPhoto(uri: Uri?): Boolean = uri != null && photoSize(uri) > 0
+
 fun ContentResolver.getFileName(fileUri: Uri): String {
     var name = ""
     val returnCursor = this.query(fileUri, null, null, null, null)

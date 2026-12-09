@@ -13,10 +13,16 @@ import com.google.android.material.appbar.AppBarLayout
 import dagger.hilt.android.AndroidEntryPoint
 import ua.POE.Task_abon.R
 import ua.POE.Task_abon.databinding.ActivityMainBinding
+import ua.POE.Task_abon.update.AppUpdater
+import ua.POE.Task_abon.update.UpdatePrompt
+import javax.inject.Inject
 import ua.POE.Task_abon.utils.UniversalInsetsHelper
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var updater: AppUpdater
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +45,9 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setDisplayShowHomeEnabled(true)
+
+        // the APK build offers new versions from the task server; the Play build offers nothing
+        UpdatePrompt(this, updater).attach(this)
     }
 
 }
