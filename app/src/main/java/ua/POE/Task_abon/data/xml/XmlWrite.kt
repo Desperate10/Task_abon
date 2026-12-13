@@ -496,16 +496,21 @@ class XmlWrite @Inject constructor(
 
     /**
      * Where the upload server saves a photo (ImageUploaderREST photoPath()), keep them in step:
-     * {filial}_{account}_{random}.jpg goes to {filial}\{account}\{filial}_{account}_{random}.jpg with
-     * the filial taken from the account, so _1240098175_x.jpg is 2400\1240098175\2400_1240098175_x.jpg.
-     * Without any filial it stays {account}\{name}.
+     * {filial}_{account}_{random}.jpg goes to {filial}\{account}\{filial}_{account}_{random}.jpg.
+     * A valid filial in the name is kept; without one it comes from the account, so
+     * _1240098175_x.jpg is 2400\1240098175\2400_1240098175_x.jpg. Anything else is in _unsorted.
      */
     private fun photoPath(fileName: String): String {
         val parts = fileName.split("_", limit = 3)
-        if (parts.size < 3) return fileName
-        val (nameFilial, account, rest) = parts
-        val filial = filialFromAccount(account) ?: nameFilial.takeIf { FILIAL.matches(it) }
-        return if (filial != null) "$filial\\$account\\${filial}_${account}_$rest" else "$account\\$fileName"
+        if (parts.size == 3 && SAFE_SEGMENT.matches(parts[1]) && SAFE_REST.matches(parts[2])) {
+            val (nameFilial, account, rest) = parts
+            val filial = nameFilial.takeIf { FILIAL.matches(it) } ?: filialFromAccount(account)
+            if (filial != null) return "$filial\\$account\\${filial}_${account}_$rest"
+        }
+        var safe = fileName.replace(Regex("[^0-9A-Za-z._-]"), "_").replace(Regex("\\.{2,}"), "_")
+        // The server adds a timestamp in this case; the link can't know it
+        if (safe.isEmpty() || safe.startsWith(".")) safe = "photo_$safe"
+        return "_unsorted\\$safe"
     }
 
     /** 1240098175 -> "2400"; null when it isn't a 10-11 digit account. */
@@ -515,6 +520,8 @@ class XmlWrite @Inject constructor(
     private companion object {
         val FILIAL = Regex("\\d{2}00")
         val ACCOUNT = Regex("\\d{10,11}")
+        val SAFE_SEGMENT = Regex("[0-9A-Za-z-]+")
+        val SAFE_REST = Regex("[0-9A-Za-z_-]+\\.[A-Za-z]+")
     }
 
     private fun writeLine(sb: StringBuffer, str: String) {
