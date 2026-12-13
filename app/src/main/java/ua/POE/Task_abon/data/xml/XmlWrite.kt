@@ -419,7 +419,7 @@ class XmlWrite @Inject constructor(
                 && context.contentResolver.hasPhoto(Uri.parse(results[i].photo))
             ) {
                 uri = Uri.parse(results[i].photo)
-                BuildConfig.MY_PHOTO_STORAGE + results[i].filial + "\\" + results[i].numbpers + "\\" + uri.lastPathSegment
+                BuildConfig.MY_PHOTO_STORAGE + photoPath(uri.lastPathSegment.orEmpty())
             } else {
                 ""
             }
@@ -439,7 +439,7 @@ class XmlWrite @Inject constructor(
                 sb, "<z:row  Task_name=" + "'" + results[i].taskName + "'" +
                         " Dt_Crt=" + "'${results[i].createDate}'" +
                         " TSzdn_id=" + "'${results[i].taskId}'" +
-                        " Filial=" + "'${results[i].filial}'" +
+                        " Filial=" + "'${filialOf(results[i])}'" +
                         " Numb='${results[i].num}'" +
                         " AccountID='$accountId'" +
                         " DT_vpl='${results[i].doneDate}'" +
@@ -487,6 +487,34 @@ class XmlWrite @Inject constructor(
         writeLine(sb, "</xml>")
 
         return sb.toString()
+    }
+
+    /** Tasks loaded before 7.3.4 can have no filial; the account's 2nd and 3rd digits are the filial. */
+    private fun filialOf(result: ResultEntity): String =
+        result.filial?.trim()?.takeIf { FILIAL.matches(it) }
+            ?: filialFromAccount(result.numbpers.orEmpty()).orEmpty()
+
+    /**
+     * Where the upload server saves a photo (ImageUploaderREST photoPath()), keep them in step:
+     * {filial}_{account}_{random}.jpg goes to {filial}\{account}\{filial}_{account}_{random}.jpg with
+     * the filial taken from the account, so _1240098175_x.jpg is 2400\1240098175\2400_1240098175_x.jpg.
+     * Without any filial it stays {account}\{name}.
+     */
+    private fun photoPath(fileName: String): String {
+        val parts = fileName.split("_", limit = 3)
+        if (parts.size < 3) return fileName
+        val (nameFilial, account, rest) = parts
+        val filial = filialFromAccount(account) ?: nameFilial.takeIf { FILIAL.matches(it) }
+        return if (filial != null) "$filial\\$account\\${filial}_${account}_$rest" else "$account\\$fileName"
+    }
+
+    /** 1240098175 -> "2400"; null when it isn't a 10-11 digit account. */
+    private fun filialFromAccount(account: String): String? =
+        account.trim().takeIf { ACCOUNT.matches(it) }?.let { it.substring(1, 3) + "00" }
+
+    private companion object {
+        val FILIAL = Regex("\\d{2}00")
+        val ACCOUNT = Regex("\\d{10,11}")
     }
 
     private fun writeLine(sb: StringBuffer, str: String) {
