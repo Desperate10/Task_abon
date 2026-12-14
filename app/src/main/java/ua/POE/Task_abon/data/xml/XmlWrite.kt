@@ -419,7 +419,7 @@ class XmlWrite @Inject constructor(
                 && context.contentResolver.hasPhoto(Uri.parse(results[i].photo))
             ) {
                 uri = Uri.parse(results[i].photo)
-                BuildConfig.MY_PHOTO_STORAGE + results[i].filial + "\\" + results[i].numbpers + "\\" + uri.lastPathSegment
+                BuildConfig.MY_PHOTO_STORAGE + photoPath(uri.lastPathSegment.orEmpty())
             } else {
                 ""
             }
@@ -439,7 +439,7 @@ class XmlWrite @Inject constructor(
                 sb, "<z:row  Task_name=" + "'" + results[i].taskName + "'" +
                         " Dt_Crt=" + "'${results[i].createDate}'" +
                         " TSzdn_id=" + "'${results[i].taskId}'" +
-                        " Filial=" + "'${results[i].filial}'" +
+                        " Filial=" + "'${filialOf(results[i])}'" +
                         " Numb='${results[i].num}'" +
                         " AccountID='$accountId'" +
                         " DT_vpl='${results[i].doneDate}'" +
@@ -487,6 +487,41 @@ class XmlWrite @Inject constructor(
         writeLine(sb, "</xml>")
 
         return sb.toString()
+    }
+
+    /** Tasks loaded before 7.3.4 can have no filial; the account's 2nd and 3rd digits are the filial. */
+    private fun filialOf(result: ResultEntity): String =
+        result.filial?.trim()?.takeIf { FILIAL.matches(it) }
+            ?: filialFromAccount(result.numbpers.orEmpty()).orEmpty()
+
+    /**
+     * Where the upload server saves a photo (ImageUploaderREST photoPath()), keep them in step:
+     * {filial}_{account}_{random}.jpg goes to {filial}\{account}\{filial}_{account}_{random}.jpg.
+     * A valid filial in the name is kept; without one it comes from the account, so
+     * _1240098175_x.jpg is 2400\1240098175\2400_1240098175_x.jpg. Anything else is in _unsorted.
+     */
+    private fun photoPath(fileName: String): String {
+        val parts = fileName.split("_", limit = 3)
+        if (parts.size == 3 && SAFE_SEGMENT.matches(parts[1]) && SAFE_REST.matches(parts[2])) {
+            val (nameFilial, account, rest) = parts
+            val filial = nameFilial.takeIf { FILIAL.matches(it) } ?: filialFromAccount(account)
+            if (filial != null) return "$filial\\$account\\${filial}_${account}_$rest"
+        }
+        var safe = fileName.replace(Regex("[^0-9A-Za-z._-]"), "_").replace(Regex("\\.{2,}"), "_")
+        // The server adds a timestamp in this case; the link can't know it
+        if (safe.isEmpty() || safe.startsWith(".")) safe = "photo_$safe"
+        return "_unsorted\\$safe"
+    }
+
+    /** 1240098175 -> "2400"; null when it isn't a 10-11 digit account. */
+    private fun filialFromAccount(account: String): String? =
+        account.trim().takeIf { ACCOUNT.matches(it) }?.let { it.substring(1, 3) + "00" }
+
+    private companion object {
+        val FILIAL = Regex("\\d{2}00")
+        val ACCOUNT = Regex("\\d{10,11}")
+        val SAFE_SEGMENT = Regex("[0-9A-Za-z-]+")
+        val SAFE_REST = Regex("[0-9A-Za-z_-]+\\.[A-Za-z]+")
     }
 
     private fun writeLine(sb: StringBuffer, str: String) {
