@@ -458,7 +458,7 @@ class XmlWrite @Inject constructor(
                         " Sred_rashod='${results[i].avgUsage}'" +
                         " lat='${results[i].lat}'" +
                         " lng='${results[i].lng}'" +
-                        " numbpers='${results[i].numbpers}'" +
+                        " numbpers='${results[i].numbpers?.substringBefore("/")?.trim()}'" +
                         " family='${results[i].family}'" +
                         " adress='${results[i].adress}'" +
                         " ismain_tel='$isMainTel'" +
@@ -503,7 +503,10 @@ class XmlWrite @Inject constructor(
     private fun photoPath(fileName: String): String {
         val parts = fileName.split("_", limit = 3)
         if (parts.size == 3 && SAFE_SEGMENT.matches(parts[1]) && SAFE_REST.matches(parts[2])) {
-            val (nameFilial, account, rest) = parts
+            val (nameFilial, longAccount, rest) = parts
+            // Tasks loaded before 7.3.4 glue the suffix after the slash onto the account
+            // (1150523437/6 -> 11505234376); the server keeps the first 10 digits
+            val account = if (longAccount.length in 11..12 && longAccount.all { it.isDigit() }) longAccount.take(10) else longAccount
             val filial = nameFilial.takeIf { FILIAL.matches(it) } ?: filialFromAccount(account)
             if (filial != null) return "$filial\\$account\\${filial}_${account}_$rest"
         }
@@ -513,13 +516,13 @@ class XmlWrite @Inject constructor(
         return "_unsorted\\$safe"
     }
 
-    /** 1240098175 -> "2400"; null when it isn't a 10-11 digit account. */
+    /** 1240098175 -> "2400" (also for 1240098175/6); null when it isn't a 10-digit account. */
     private fun filialFromAccount(account: String): String? =
-        account.trim().takeIf { ACCOUNT.matches(it) }?.let { it.substring(1, 3) + "00" }
+        account.substringBefore("/").trim().takeIf { ACCOUNT.matches(it) }?.let { it.substring(1, 3) + "00" }
 
     private companion object {
         val FILIAL = Regex("\\d{2}00")
-        val ACCOUNT = Regex("\\d{10,11}")
+        val ACCOUNT = Regex("\\d{10}")
         val SAFE_SEGMENT = Regex("[0-9A-Za-z-]+")
         val SAFE_REST = Regex("[0-9A-Za-z_-]+\\.[A-Za-z]+")
     }
