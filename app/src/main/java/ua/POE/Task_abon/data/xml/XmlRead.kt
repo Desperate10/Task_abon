@@ -233,10 +233,12 @@ class XmlRead @Inject constructor(
                             "data_inf" -> {
                                 val cv = ContentValues()
                                 for (i in 0 until parser.attributeCount) {
-                                    cv.put(
-                                        parser.getAttributeName(i),
-                                        parser.getAttributeValue(i).replace("'", "`").replace("&", " ")
-                                    )
+                                    val name = parser.getAttributeName(i)
+                                    var value = parser.getAttributeValue(i).replace("'", "`").replace("&", " ")
+                                    // Some filials send the account with a suffix (1150523437/6); the account
+                                    // is the 10 digits before the slash, and photos and results use it
+                                    if (name.equals("numbpers", ignoreCase = true)) value = value.substringBefore("/").trim()
+                                    cv.put(name, value)
                                 }
                                 cv.put("IsDone", "Не виконано")
                                 TaskDataDaoImpl.insertRows(sdb, tableName, cv)
