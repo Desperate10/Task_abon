@@ -36,6 +36,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,6 +67,9 @@ class DirectAppUpdater @Inject constructor(
         .create(AppReleaseApi::class.java)
     private val dir = File(context.cacheDir, "update")
 
+    /** Made once per install; the server uses it to pick the phones of a staged rollout. */
+    override val installId: String by lazy { loadInstallId() }
+
     private val _state = MutableStateFlow<UpdateState?>(null)
     override val state: StateFlow<UpdateState?> = _state.asStateFlow()
 
@@ -83,7 +87,7 @@ class DirectAppUpdater @Inject constructor(
         lastServerCheck = now
         job = scope.launch {
             val response = try {
-                api.release(BuildConfig.UPDATE_CHANNEL)
+                api.release(BuildConfig.UPDATE_CHANNEL, installId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -162,6 +166,12 @@ class DirectAppUpdater @Inject constructor(
 
     private fun fail(message: String?) {
         _state.value = offer()?.copy(error = message)
+    }
+
+    private fun loadInstallId(): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getString(KEY_INSTALL_ID, null)?.let { return it }
+        return newInstallId().also { prefs.edit().putString(KEY_INSTALL_ID, it).apply() }
     }
 
     private fun apkName(r: AppRelease) = "${r.sha256!!.lowercase()}.apk"
@@ -317,6 +327,17 @@ class DirectAppUpdater @Inject constructor(
 
     companion object {
         private const val TAG = "DirectAppUpdater"
+        private const val PREFS = "app_update"
+        private const val KEY_INSTALL_ID = "install_id"
+        // no 0/O, 1/I/L, so it can be read out over the phone without mistakes
+        private const val ID_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+        /** e.g. K7M2-Q9XD */
+        private fun newInstallId(): String {
+            val random = SecureRandom()
+            val s = String(CharArray(8) { ID_ALPHABET[random.nextInt(ID_ALPHABET.length)] })
+            return s.substring(0, 4) + "-" + s.substring(4)
+        }
 
         @Suppress("DEPRECATION")
         private val SIGNATURE_FLAGS =

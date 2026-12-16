@@ -23,6 +23,9 @@ interface AppUpdater {
 
     /** Hides an optional offer until the next launch. */
     fun dismiss()
+
+    /** This phone's ID for staged rollouts (DEPLOY-UPDATES.md), shown in «Про програму»; null in the Play build. */
+    val installId: String? get() = null
 }
 
 data class UpdateState(
@@ -42,7 +45,7 @@ data class UpdateState(
 
 enum class UpdatePhase { Available, Downloading, Ready, Installing }
 
-/** GET taskabon/release?channel= on the task server (see DEPLOY-UPDATES.md). */
+/** GET taskabon/release?channel=&id= on the task server (see DEPLOY-UPDATES.md). */
 data class AppRelease(
     val versionCode: Int = 0,
     val versionName: String? = null,
@@ -57,7 +60,7 @@ data class AppRelease(
 interface AppReleaseApi {
     // no token: a phone must always be able to update
     @GET("taskabon/release")
-    suspend fun release(@Query("channel") channel: String): Response<AppRelease>
+    suspend fun release(@Query("channel") channel: String, @Query("id") id: String?): Response<AppRelease>
 }
 
 /** Checks closer together than this only repeat the last answer. */

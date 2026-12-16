@@ -2,6 +2,9 @@ package ua.POE.Task_abon.presentation.ui.task
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +26,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.permissionx.guolindev.PermissionX
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import ua.POE.Task_abon.BuildConfig
@@ -33,11 +37,15 @@ import ua.POE.Task_abon.presentation.adapters.TaskListAdapter
 import ua.POE.Task_abon.presentation.ui.task.dialog.ClearTaskDataDialogFragment
 import ua.POE.Task_abon.presentation.ui.task.dialog.DeleteTaskDialogFragment
 import ua.POE.Task_abon.presentation.ui.task.dialog.TaskClickMenuFragmentDialog
+import ua.POE.Task_abon.update.AppUpdater
 import ua.POE.Task_abon.utils.autoCleaned
 import ua.POE.Task_abon.utils.snackbar
 
 @AndroidEntryPoint
 class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
+
+    @Inject
+    lateinit var updater: AppUpdater
 
     private var binding: FragmentTasksBinding by autoCleaned()
     private val viewModel: TaskViewModel by viewModels()
@@ -266,14 +274,24 @@ class TasksFragment : Fragment(), TaskListAdapter.OnTaskClickListener {
     }
 
     private fun showInfo() {
+        val id = updater.installId
+        val text = String.format(getString(R.string.app_info_text_template), BuildConfig.VERSION_NAME) +
+            (id?.let { "\n" + getString(R.string.install_id_line, it) } ?: "")
         AlertDialog.Builder(requireContext()).setIcon(android.R.drawable.ic_dialog_alert)
-            .setTitle(getString(R.string.app_info)).setMessage(
-                String.format(
-                    getString(R.string.app_info_text_template), BuildConfig.VERSION_NAME
-                )
-            )
+            .setTitle(getString(R.string.app_info)).setMessage(text)
             .setNegativeButton("Oк") { dialog, _ -> dialog.dismiss() }
+            .apply { if (id != null) setNeutralButton(R.string.copy_install_id) { _, _ -> copyInstallId(id) } }
             .show()
+    }
+
+    /** The ID goes to the administrator, who adds the phone to the first wave of an update (pilots.txt). */
+    private fun copyInstallId(id: String) {
+        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Task_abon ID", id))
+        // Android 13+ shows its own confirmation
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(requireContext(), R.string.install_id_copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
 }

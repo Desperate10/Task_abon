@@ -69,9 +69,13 @@ class XmlRead @Inject constructor(
                                 }
                                 // addTable(tableName)
                                 val count = parser.getAttributeValue(5)
-                                var filial = ""
+                                // Photos are stored in {filial}/{account} on the share, so take the
+                                // filial by name, and from the file name (E2300_398502.xml) when the
+                                // attribute is missing or isn't 4 digits
+                                val filial = parser.getAttributeValue(null, "Filial")?.trim()
+                                    ?.takeIf { FILIAL.matches(it) }
+                                    ?: filialFromFileName(fileName)
                                 var isJur = "0"
-                                if (parser.attributeCount >= 8) filial = parser.getAttributeValue(7)
                                 if (parser.attributeCount == 9) isJur =
                                     (count.toInt() - parser.getAttributeValue(8).toInt()).toString()
                                 taskDao.insert(
@@ -229,10 +233,12 @@ class XmlRead @Inject constructor(
                             "data_inf" -> {
                                 val cv = ContentValues()
                                 for (i in 0 until parser.attributeCount) {
-                                    cv.put(
-                                        parser.getAttributeName(i),
-                                        parser.getAttributeValue(i).replace("'", "`").replace("&", " ")
-                                    )
+                                    val name = parser.getAttributeName(i)
+                                    var value = parser.getAttributeValue(i).replace("'", "`").replace("&", " ")
+                                    // Some filials send the account with a suffix (1150523437/6); the account
+                                    // is the 10 digits before the slash, and photos and results use it
+                                    if (name.equals("numbpers", ignoreCase = true)) value = value.substringBefore("/").trim()
+                                    cv.put(name, value)
                                 }
                                 cv.put("IsDone", "Не виконано")
                                 TaskDataDaoImpl.insertRows(sdb, tableName, cv)
@@ -281,5 +287,15 @@ class XmlRead @Inject constructor(
             }
             return false
         }
+    }
+
+    /** E2300_398502.xml -> "2300"; "" when the name doesn't start that way. */
+    private fun filialFromFileName(fileName: String?): String =
+        fileName?.let { FILE_NAME_FILIAL.find(it)?.groupValues?.get(1) } ?: ""
+
+    private companion object {
+        // Filials are always NN00 (0200, 1100, 2400)
+        val FILIAL = Regex("\\d{2}00")
+        val FILE_NAME_FILIAL = Regex("^[A-Za-z](\\d{2}00)_")
     }
 }
